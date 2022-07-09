@@ -1,5 +1,5 @@
 default:
-  image: cimg/android:2022.06.1
+  image: gitlab.com/ultrasonic/dependency_proxy/containers/cimg/android:2022.06.1
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
