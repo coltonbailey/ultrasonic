@@ -11,9 +11,10 @@
         a:title="@string/download.toggle_playlist"/>
     <item
         a:id="@+id/menu_item_star"
-        a:icon="?attr/star_hollow"
+        a:icon="@drawable/ic_star_hollow"
         app:showAsAction="ifRoom|withText"
         a:title="@string/download.menu_star"/>
+
     <item
         a:id="@+id/menu_item_share_song"
         a:icon="?attr/share"

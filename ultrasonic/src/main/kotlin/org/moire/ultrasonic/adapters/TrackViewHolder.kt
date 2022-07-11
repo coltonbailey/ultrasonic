@@ -134,7 +134,7 @@ class TrackViewHolder(val view: View) : RecyclerView.ViewHolder(view), Checkable
     private fun setupStarButtons(song: Track, useFiveStarRating: Boolean) {
         if (useFiveStarRating) {
             // Hide single star
-            star.isVisible = false
+            star.visibility = View.INVISIBLE
             val rating = if (song.userRating == null) 0 else song.userRating!!
             setFiveStars(rating)
         } else {
