@@ -114,6 +114,15 @@ object Util {
         }
     }
 
+    fun ratingToStarDrawable(rating: Int) = when (rating) {
+        1 -> R.drawable.ic_star_1
+        2 -> R.drawable.ic_star_2
+        3 -> R.drawable.ic_star_3
+        4 -> R.drawable.ic_star_4
+        5 -> R.drawable.ic_star_5
+        else -> R.drawable.ic_star_0
+    }
+
     @JvmStatic
     @JvmOverloads
     fun toast(context: Context?, messageId: Int, shortDuration: Boolean = true) {
