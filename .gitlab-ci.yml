@@ -1,5 +1,5 @@
 default:
-  image: ${CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX}/cimg/android:2022.06.1
+  image: ${CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX}/cimg/android:2022.06.1@sha256:5b5361b9952e573bd35ea20cd1d65a0717c14b5c7e408eda74480a764467aa5d
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
@@ -66,7 +66,7 @@ Assemble Release:
 
 Push Translations:
   stage: Translations
-  image: cimg/python:3.6
+  image: cimg/python:3.6@sha256:bdc2a9fb80c60c55b5ec368c4c65b79c6c552581a5af0e35894e2c3892d839b1
   script:
     - python -m venv ~/venv
     - . ~/venv/bin/activate
@@ -108,7 +108,7 @@ Generate Signed APK:
 
 Publish Signed APK:
   stage: Publish
-  image: curlimages/curl:latest
+  image: curlimages/curl:latest@sha256:9fab1b73f45e06df9506d947616062d7e8319009257d3a05d970b0de80a41ec5
   script:
     - |
       curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file ultrasonic-release/${PACKAGE_APK} "${PACKAGE_REGISTRY_URL}/${PACKAGE_APK}"
@@ -119,7 +119,7 @@ Publish Signed APK:
 
 Release:
   stage: Release
-  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  image: registry.gitlab.com/gitlab-org/release-cli:latest@sha256:45af0719567c4d7f6204996fbfc25b00741d8ae14ed45c59010af938d3aa16a0
   script: |
     release-cli create --name "Release ${CI_COMMIT_TAG}" --tag-name ${CI_COMMIT_TAG} \
       --assets-link "{\"name\":\"${PACKAGE_APK}\",\"url\":\"${PACKAGE_REGISTRY_URL}/${PACKAGE_APK}\"}" \
