@@ -19,7 +19,7 @@ constraintLayout       = "2.1.4"
 multidex               = "2.0.1"
 room                   = "2.4.3"
 kotlin                 = "1.7.10"
-kotlinxCoroutines      = "1.6.4-native-mt"
+kotlinxCoroutines      = "1.6.4"
 kotlinxGuava           = "1.6.4"
 viewModelKtx           = "2.5.1"
 
