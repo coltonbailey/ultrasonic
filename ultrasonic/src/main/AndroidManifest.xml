@@ -33,12 +33,12 @@
         android:preserveLegacyExternalStorage="true"
         tools:ignore="UnusedAttribute">
 
-        <meta-data android:name="com.google.android.gms.car.application"
-            android:resource="@xml/automotive_app_desc"/>
+<!--        <meta-data android:name="com.google.android.gms.car.application"-->
+<!--            android:resource="@xml/automotive_app_desc"/>-->
 
-        <!--Used by Android Auto-->
-        <meta-data android:name="com.google.android.gms.car.notification.SmallIcon"
-            android:resource="@mipmap/ic_launcher" />
+<!--        &lt;!&ndash;Used by Android Auto&ndash;&gt;-->
+<!--        <meta-data android:name="com.google.android.gms.car.notification.SmallIcon"-->
+<!--            android:resource="@mipmap/ic_launcher" />-->
 
         <activity android:name=".activity.NavigationActivity"
             android:configChanges="orientation|keyboardHidden"
