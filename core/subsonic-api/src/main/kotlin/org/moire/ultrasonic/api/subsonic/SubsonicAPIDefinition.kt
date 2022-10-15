@@ -295,6 +295,9 @@ interface SubsonicAPIDefinition {
     @GET("getChatMessages.view")
     fun getChatMessages(@Query("since") since: Long? = null): Call<ChatMessagesResponse>
 
+    @GET("getChatMessages.view")
+    suspend fun getChatMessagesSuspend(@Query("since") since: Long? = null): ChatMessagesResponse
+
     @GET("addChatMessage.view")
     fun addChatMessage(@Query("message") message: String): Call<SubsonicResponse>
 
