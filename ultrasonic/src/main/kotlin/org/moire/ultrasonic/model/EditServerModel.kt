@@ -10,37 +10,34 @@ package org.moire.ultrasonic.model
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.onEach
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 import org.moire.ultrasonic.BuildConfig
-import org.moire.ultrasonic.R
 import org.moire.ultrasonic.api.subsonic.SubsonicAPIClient
 import org.moire.ultrasonic.api.subsonic.SubsonicAPIVersions
 import org.moire.ultrasonic.api.subsonic.SubsonicClientConfiguration
 import org.moire.ultrasonic.api.subsonic.SubsonicRESTException
-import org.moire.ultrasonic.api.subsonic.falseOnFailure
-import org.moire.ultrasonic.api.subsonic.response.ChatMessagesResponse
 import org.moire.ultrasonic.api.subsonic.response.SubsonicResponse
 import org.moire.ultrasonic.api.subsonic.throwOnFailure
+import org.moire.ultrasonic.data.ActiveServerProvider
 import org.moire.ultrasonic.data.ServerSetting
-import org.moire.ultrasonic.service.MusicServiceFactory
 import org.moire.ultrasonic.util.Constants
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+import retrofit2.HttpException
 import timber.log.Timber
 import java.io.IOException
 
-class EditServerModel(val app: Application): AndroidViewModel(app) {
+class EditServerModel(val app: Application) : AndroidViewModel(app), KoinComponent {
 
-    private fun isServerFunctionAvailable(
+    val activeServerProvider: ActiveServerProvider by inject()
+
+
+    private suspend fun serverFunctionAvailable(
         type: Feature,
-        function: () -> Response<out SubsonicResponse>
+        function: suspend () -> SubsonicResponse
     ): FeatureSupport {
         val result = try {
             function().falseOnFailure()
@@ -48,59 +45,52 @@ class EditServerModel(val app: Application): AndroidViewModel(app) {
             false
         } catch (_: SubsonicRESTException) {
             false
+        } catch (_: HttpException) {
+            false
         }
         return FeatureSupport(type, result)
     }
 
-    private fun isServerFunctionAvailable2(
-        type: Feature,
-        response: SubsonicResponse
-    ): FeatureSupport {
-        val result = try {
-            response.falseOnFailure()
-        } catch (_: IOException) {
-            false
-        } catch (_: SubsonicRESTException) {
-            false
-        }
-        return FeatureSupport(type, result)
-    }
     /**
      * This extension checks API call results for errors, API version, etc
      * @return Boolean: True if everything was ok, false if an error was found
      */
-    fun SubsonicResponse.falseOnFailure(): Boolean {
+    private fun SubsonicResponse.falseOnFailure(): Boolean {
         return (this.status === SubsonicResponse.Status.OK)
     }
 
 
+    private fun requestFlow(i: Int, subsonicApiClient: SubsonicAPIClient): Flow<FeatureSupport> =
+        flow {
+            val api = subsonicApiClient.api
 
-    private fun requestFlow(i: Int, subsonicApiClient: SubsonicAPIClient): Flow<FeatureSupport> = flow {
-        when(i) {
-            0 -> {
-                val chat = subsonicApiClient.api.getChatMessagesSuspend()
-                emit(isServerFunctionAvailable2(Feature.CHAT, chat))
+            when (i) {
+                0 -> emit(
+                    serverFunctionAvailable(Feature.CHAT, api::getChatMessagesSuspend)
+                )
+                1 -> emit(
+                    serverFunctionAvailable(Feature.BOOKMARK, api::getBookmarksSuspend)
+                )
+                2 -> emit(
+                    serverFunctionAvailable(Feature.SHARE, api::getSharesSuspend)
+                )
+                3 -> emit(
+                    serverFunctionAvailable(Feature.PODCAST, api::getPodcastsSuspend)
+                )
+                4 -> {
+                    emit(
+                        serverFunctionAvailable(Feature.JUKEBOX) {
+                            val username = activeServerProvider.getActiveServer().userName
+                            val user = subsonicApiClient.api.getUserSuspend(username)
+                            if (user.jukeboxRole) throw java.lang.UnsupportedOperationException()
+                            response
+                        })
+                }
             }
-            1 -> emit(isServerFunctionAvailable(Feature.BOOKMARK) {
-                subsonicApiClient.api.getChatMessages().execute()
-            })
-            2 -> emit(isServerFunctionAvailable(Feature.SHARE) {
-                    subsonicApiClient.api.getShares().execute()
-                })
-            3 -> emit(isServerFunctionAvailable(Feature.PODCAST) {
-                subsonicApiClient.api.getPodcasts().execute()
-            })
-            4 -> emit(isServerFunctionAvailable(Feature.JUKEBOX) {
-                //val username = activeServerProvider.getActiveServer().userName
-                val response = subsonicApiClient.api.getUser("muk").execute()
-                if (!response.body()!!.user.jukeboxRole) throw java.lang.UnsupportedOperationException()
-                response
-            })
         }
-    }
 
     @OptIn(FlowPreview::class)
-    fun getFlatFlow(currentServerSetting: ServerSetting): Flow<FeatureSupport>  {
+    fun getFlatFlow(currentServerSetting: ServerSetting): Flow<FeatureSupport> {
         println("Flow started")
 
         val subsonicApiClient = buildTestClient(currentServerSetting)
@@ -119,13 +109,11 @@ class EditServerModel(val app: Application): AndroidViewModel(app) {
         pingResponse.throwOnFailure()
 
 
-        return (0..3).asFlow().flatMapMerge { requestFlow(it, subsonicApiClient) }
+        return (0..4).asFlow().flatMapMerge { requestFlow(it, subsonicApiClient) }
 
     }
 
     fun queryFeatureSupport(currentServerSetting: ServerSetting): Flow<FeatureSupport> = flow {
-
-
 
 
 //        val licenseResponse = subsonicApiClient.api.getLicense().execute()
@@ -163,6 +151,7 @@ class EditServerModel(val app: Application): AndroidViewModel(app) {
             PODCAST("podcast"),
             JUKEBOX("jukebox")
         }
+
         data class FeatureSupport(val type: Feature, val supported: Boolean)
     }
 }

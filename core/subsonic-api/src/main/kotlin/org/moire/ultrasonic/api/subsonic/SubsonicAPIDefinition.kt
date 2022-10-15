@@ -164,6 +164,12 @@ interface SubsonicAPIDefinition {
         @Query("id") id: String? = null
     ): Call<GetPodcastsResponse>
 
+    @GET("getPodcasts.view")
+    suspend fun getPodcastsSuspend(
+        @Query("includeEpisodes") includeEpisodes: Boolean? = null,
+        @Query("id") id: String? = null
+    ): GetPodcastsResponse
+
     @GET("getLyrics.view")
     fun getLyrics(
         @Query("artist") artist: String? = null,
@@ -261,6 +267,9 @@ interface SubsonicAPIDefinition {
     @GET("getShares.view")
     fun getShares(): Call<SharesResponse>
 
+    @GET("getShares.view")
+    suspend fun getSharesSuspend(): SharesResponse
+
     @GET("createShare.view")
     fun createShare(
         @Query("id") idsToShare: List<String>,
@@ -292,6 +301,9 @@ interface SubsonicAPIDefinition {
     @GET("getUser.view")
     fun getUser(@Query("username") username: String): Call<GetUserResponse>
 
+    @GET("getUser.view")
+    suspend fun getUserSuspend(@Query("username") username: String): GetUserResponse
+
     @GET("getChatMessages.view")
     fun getChatMessages(@Query("since") since: Long? = null): Call<ChatMessagesResponse>
 
@@ -303,6 +315,9 @@ interface SubsonicAPIDefinition {
 
     @GET("getBookmarks.view")
     fun getBookmarks(): Call<BookmarksResponse>
+
+    @GET("getBookmarks.view")
+    suspend fun getBookmarksSuspend(): BookmarksResponse
 
     @GET("createBookmark.view")
     fun createBookmark(
