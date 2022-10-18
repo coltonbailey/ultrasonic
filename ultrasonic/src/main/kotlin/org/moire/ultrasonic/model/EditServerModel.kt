@@ -18,6 +18,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.moire.ultrasonic.BuildConfig
 import org.moire.ultrasonic.api.subsonic.SubsonicAPIClient
+import org.moire.ultrasonic.api.subsonic.SubsonicAPIDefinition
 import org.moire.ultrasonic.api.subsonic.SubsonicAPIVersions
 import org.moire.ultrasonic.api.subsonic.SubsonicClientConfiguration
 import org.moire.ultrasonic.api.subsonic.SubsonicRESTException
@@ -30,13 +31,13 @@ import retrofit2.HttpException
 import timber.log.Timber
 import java.io.IOException
 
+@Suppress("MagicNumber")
 class EditServerModel(val app: Application) : AndroidViewModel(app), KoinComponent {
 
     val activeServerProvider: ActiveServerProvider by inject()
 
-
     private suspend fun serverFunctionAvailable(
-        type: Feature,
+        type: ServerFeature,
         function: suspend () -> SubsonicResponse
     ): FeatureSupport {
         val result = try {
@@ -60,71 +61,37 @@ class EditServerModel(val app: Application) : AndroidViewModel(app), KoinCompone
     }
 
 
-    private fun requestFlow(i: Int, subsonicApiClient: SubsonicAPIClient): Flow<FeatureSupport> =
-        flow {
-            val api = subsonicApiClient.api
-
-            when (i) {
-                0 -> emit(
-                    serverFunctionAvailable(Feature.CHAT, api::getChatMessagesSuspend)
-                )
-                1 -> emit(
-                    serverFunctionAvailable(Feature.BOOKMARK, api::getBookmarksSuspend)
-                )
-                2 -> emit(
-                    serverFunctionAvailable(Feature.SHARE, api::getSharesSuspend)
-                )
-                3 -> emit(
-                    serverFunctionAvailable(Feature.PODCAST, api::getPodcastsSuspend)
-                )
-                4 -> {
-                    emit(
-                        serverFunctionAvailable(Feature.JUKEBOX) {
-                            val username = activeServerProvider.getActiveServer().userName
-                            val user = subsonicApiClient.api.getUserSuspend(username)
-                            if (user.jukeboxRole) throw java.lang.UnsupportedOperationException()
-                            response
-                        })
-                }
-            }
+    private fun requestFlow(type: ServerFeature, api: SubsonicAPIDefinition) = flow {
+        when (type) {
+            ServerFeature.CHAT -> emit(
+                serverFunctionAvailable(type, api::getChatMessagesSuspend)
+            )
+            ServerFeature.BOOKMARK -> emit(
+                serverFunctionAvailable(type, api::getBookmarksSuspend)
+            )
+            ServerFeature.SHARE -> emit(
+                serverFunctionAvailable(type, api::getSharesSuspend)
+            )
+            ServerFeature.PODCAST -> emit(
+                serverFunctionAvailable(type, api::getPodcastsSuspend)
+            )
+            ServerFeature.JUKEBOX -> emit(
+                serverFunctionAvailable(type) {
+                    val username = activeServerProvider.getActiveServer().userName
+                    val response = api.getUserSuspend(username)
+                    if (response.user.jukeboxRole) throw IOException()
+                    response
+                })
         }
-
-    @OptIn(FlowPreview::class)
-    fun getFlatFlow(currentServerSetting: ServerSetting): Flow<FeatureSupport> {
-        println("Flow started")
-
-        val subsonicApiClient = buildTestClient(currentServerSetting)
-
-        // Execute a ping to retrieve the API version.
-        // This is accepted to fail if the authentication is incorrect yet.
-        var pingResponse = subsonicApiClient.api.ping().execute()
-        if (pingResponse.body() != null) {
-            val restApiVersion = pingResponse.body()!!.version.restApiVersion
-            currentServerSetting.minimumApiVersion = restApiVersion
-            Timber.i("Server minimum API version set to %s", restApiVersion)
-        }
-
-        // Execute a ping to check the authentication, now using the correct API version.
-        pingResponse = subsonicApiClient.api.ping().execute()
-        pingResponse.throwOnFailure()
-
-
-        return (0..4).asFlow().flatMapMerge { requestFlow(it, subsonicApiClient) }
-
     }
 
-    fun queryFeatureSupport(currentServerSetting: ServerSetting): Flow<FeatureSupport> = flow {
-
-
-//        val licenseResponse = subsonicApiClient.api.getLicense().execute()
-//        licenseResponse.throwOnFailure()
-//
-//        if (!licenseResponse.body()!!.license.valid) {
-//            return getProgress() + "\n" +
-//                    resources.getString(R.string.settings_testing_unlicensed)
-//        }
-//        return getProgress()
-
+    @OptIn(FlowPreview::class)
+    fun queryFeatureSupport(currentServerSetting: ServerSetting): Flow<FeatureSupport> {
+        val client = buildTestClient(currentServerSetting)
+        // One line of magic:
+        // Get all possible feature values, turn them into a flow,
+        // and execute each request concurrently
+        return (ServerFeature.values()).asFlow().flatMapMerge { requestFlow(it, client.api) }
     }
 
     private fun buildTestClient(serverSetting: ServerSetting): SubsonicAPIClient {
@@ -140,11 +107,27 @@ class EditServerModel(val app: Application) : AndroidViewModel(app), KoinCompone
             serverSetting.forcePlainTextPassword,
             BuildConfig.DEBUG
         )
-        return SubsonicAPIClient(configuration)
+
+        val client = SubsonicAPIClient(configuration)
+
+        // Execute a ping to retrieve the API version.
+        // This is accepted to fail if the authentication is incorrect yet.
+        var pingResponse = client.api.ping().execute()
+        if (pingResponse.body() != null) {
+            val restApiVersion = pingResponse.body()!!.version.restApiVersion
+            serverSetting.minimumApiVersion = restApiVersion
+            Timber.i("Server minimum API version set to %s", restApiVersion)
+        }
+
+        // Execute a ping to check the authentication, now using the correct API version.
+        pingResponse = client.api.ping().execute()
+        pingResponse.throwOnFailure()
+
+        return client
     }
 
     companion object {
-        enum class Feature(val named: String) {
+        enum class ServerFeature(val named: String) {
             CHAT("chat"),
             BOOKMARK("bookmark"),
             SHARE("share"),
@@ -152,6 +135,6 @@ class EditServerModel(val app: Application) : AndroidViewModel(app), KoinCompone
             JUKEBOX("jukebox")
         }
 
-        data class FeatureSupport(val type: Feature, val supported: Boolean)
+        data class FeatureSupport(val type: ServerFeature, val supported: Boolean)
     }
 }

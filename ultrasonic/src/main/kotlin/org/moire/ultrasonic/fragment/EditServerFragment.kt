@@ -13,12 +13,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
+import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
+import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputLayout
 import com.skydoves.colorpickerview.ColorPickerDialog
@@ -26,37 +28,24 @@ import com.skydoves.colorpickerview.flag.BubbleFlag
 import com.skydoves.colorpickerview.flag.FlagMode
 import com.skydoves.colorpickerview.listeners.ColorEnvelopeListener
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
-import java.io.IOException
-import java.net.MalformedURLException
-import java.net.URL
-import java.util.Locale
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
-import org.moire.ultrasonic.BuildConfig
 import org.moire.ultrasonic.R
-import org.moire.ultrasonic.api.subsonic.SubsonicAPIClient
-import org.moire.ultrasonic.api.subsonic.SubsonicAPIVersions
-import org.moire.ultrasonic.api.subsonic.SubsonicClientConfiguration
-import org.moire.ultrasonic.api.subsonic.SubsonicRESTException
-import org.moire.ultrasonic.api.subsonic.falseOnFailure
-import org.moire.ultrasonic.api.subsonic.response.SubsonicResponse
-import org.moire.ultrasonic.api.subsonic.throwOnFailure
 import org.moire.ultrasonic.data.ActiveServerProvider
 import org.moire.ultrasonic.data.ServerSetting
 import org.moire.ultrasonic.model.EditServerModel
-import org.moire.ultrasonic.model.SearchListModel
 import org.moire.ultrasonic.model.ServerSettingsModel
 import org.moire.ultrasonic.service.MusicServiceFactory
-import org.moire.ultrasonic.util.Constants
 import org.moire.ultrasonic.util.ErrorDialog
 import org.moire.ultrasonic.util.InfoDialog
-import org.moire.ultrasonic.util.ModalBackgroundTask
 import org.moire.ultrasonic.util.ServerColor
 import org.moire.ultrasonic.util.Util
-import retrofit2.Response
 import timber.log.Timber
+import java.net.MalformedURLException
+import java.net.URL
+
 
 private const val DIALOG_PADDING = 12
 
@@ -371,8 +360,25 @@ class EditServerFragment : Fragment(), OnBackPressedHandler {
      */
     private fun testConnection() {
 
-        lifecycleScope.launch (Dispatchers.IO) {
-            val flow = model.getFlatFlow(currentServerSetting!!)
+        val builder = InfoDialog.Builder(requireContext())
+        builder.setTitle(R.string.common_confirm)
+
+        val features = EditServerModel.Companion.ServerFeature.values()
+        for (i in features) {
+            val dialogView = layoutInflater.inflate(R.layout.server_feature_row, null) ?: return
+            val progress = dialogView.findViewById<CircularProgressIndicator>(R.id.progressBar)
+            val text =
+        }
+        val progressBar = CircularProgressIndicator(requireContext())
+        val lp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        progressBar.layoutParams = lp
+        builder.setView(progressBar)
+
+        lifecycleScope.launch {
+            val flow = model.queryFeatureSupport(currentServerSetting!!).flowOn(Dispatchers.IO)
 
             flow.collect {
                 Timber.w("${it.type} support: ${it.supported}")
@@ -380,14 +386,12 @@ class EditServerFragment : Fragment(), OnBackPressedHandler {
         }
     }
 
-
-
     /**
      * Finishes the Activity, after confirmation from the user if needed
      */
     private fun finishActivity() {
         if (areFieldsChanged()) {
-            ErrorDialog.Builder(context)
+            ErrorDialog.Builder(requireContext())
                 .setTitle(R.string.common_confirm)
                 .setMessage(R.string.server_editor_leave_confirmation)
                 .setPositiveButton(R.string.common_ok) { dialog, _ ->
