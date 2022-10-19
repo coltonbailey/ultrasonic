@@ -45,6 +45,11 @@ class DownloadTask(
     @Suppress("LongMethod", "ComplexMethod", "NestedBlockDepth", "TooGenericExceptionThrown")
     override fun execute() {
 
+        Timber.d(
+            "DownloadTask starting for partial file:%s; track:%s",
+            item.partialFile,
+            item.track.id
+        )
         var inputStream: InputStream? = null
         var outputStream: OutputStream? = null
         try {

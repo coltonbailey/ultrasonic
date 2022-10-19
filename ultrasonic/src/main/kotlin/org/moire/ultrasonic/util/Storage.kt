@@ -64,6 +64,15 @@ object Storage {
         mediaRoot.value.rename(pathFrom, pathTo)
     }
 
+    fun renameOrDeleteIfAlreadyExists(pathFrom: AbstractFile, pathTo: String) {
+        try {
+            rename(pathFrom, pathTo)
+        } catch (ignored: FileAlreadyExistsException) {
+            // Play console has revealed a crash when for some reason both files exist
+            delete(pathFrom.path)
+        }
+    }
+
     fun delete(path: String): Boolean {
         val storageFile = getFromPath(path)
         if (storageFile != null && !storageFile.delete()) {
