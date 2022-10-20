@@ -107,13 +107,8 @@ class DownloadService : Service(), KoinComponent {
         Timber.i("DownloadService destroyed")
     }
 
-    fun addTracks(tracks: List<DownloadableTrack>) {
-        downloadQueue.addAll(tracks)
-        tracks.forEach { postState(it.track, DownloadState.QUEUED) }
-        processNextTracks()
-    }
-
-    private fun processNextTracks() {
+    @Synchronized
+    fun processNextTracks() {
         retrying = false
         if (
             !Util.isNetworkConnected() ||
@@ -282,6 +277,7 @@ class DownloadService : Service(), KoinComponent {
 
         private var backgroundPriorityCounter = 100
 
+        @Synchronized
         fun download(
             tracks: List<Track>,
             save: Boolean,
@@ -292,12 +288,7 @@ class DownloadService : Service(), KoinComponent {
             if (save) {
                 tracks.filter { Storage.isPathExists(it.getCompleteFile()) }.forEach { track ->
                     Storage.getFromPath(track.getCompleteFile())?.let {
-                        try {
-                            Storage.rename(it, track.getPinnedFile())
-                        } catch (ignored: FileAlreadyExistsException) {
-                            // Play console has revealed a crash when for some reason both files exist
-                            Storage.delete(it.path)
-                        }
+                        Storage.renameOrDeleteIfAlreadyExists(it, track.getPinnedFile())
                         postState(track, DownloadState.PINNED)
                     }
                 }
@@ -305,12 +296,7 @@ class DownloadService : Service(), KoinComponent {
             } else {
                 tracks.filter { Storage.isPathExists(it.getPinnedFile()) }.forEach { track ->
                     Storage.getFromPath(track.getPinnedFile())?.let {
-                        try {
-                            Storage.rename(it, track.getCompleteFile())
-                        } catch (ignored: FileAlreadyExistsException) {
-                            // Play console has revealed a crash when for some reason both files exist
-                            Storage.delete(it.path)
-                        }
+                        Storage.renameOrDeleteIfAlreadyExists(it, track.getCompleteFile())
                         postState(track, DownloadState.DONE)
                     }
                 }
@@ -346,7 +332,11 @@ class DownloadService : Service(), KoinComponent {
                     )
                 }
 
-            if (tracksToDownload.isNotEmpty()) addTracks(tracksToDownload)
+            if (tracksToDownload.isNotEmpty()) {
+                downloadQueue.addAll(tracksToDownload)
+                tracksToDownload.forEach { postState(it.track, DownloadState.QUEUED) }
+                processNextTracksOnService()
+            }
         }
 
         fun requestStop() {
@@ -404,12 +394,12 @@ class DownloadService : Service(), KoinComponent {
             return DownloadState.IDLE
         }
 
-        private fun addTracks(tracks: List<DownloadableTrack>) {
+        private fun processNextTracksOnService() {
             val serviceFuture = startFuture ?: requestStart()
             serviceFuture.addListener({
                 val service = serviceFuture.get()
-                service.addTracks(tracks)
-                Timber.i("Added tracks to DownloadService")
+                service.processNextTracks()
+                Timber.i("DownloadService processNextTracks executed.")
             }, MoreExecutors.directExecutor())
         }
 
