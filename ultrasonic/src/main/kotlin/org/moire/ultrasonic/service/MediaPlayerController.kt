@@ -16,6 +16,8 @@ import androidx.media3.common.HeartRating
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Player.COMMAND_SEEK_TO_NEXT
+import androidx.media3.common.Player.COMMAND_SEEK_TO_PREVIOUS
 import androidx.media3.common.Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
 import androidx.media3.common.Player.REPEAT_MODE_OFF
 import androidx.media3.common.Timeline
@@ -30,6 +32,7 @@ import io.reactivex.rxjava3.disposables.CompositeDisposable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.moire.ultrasonic.app.UApp
@@ -60,6 +63,7 @@ class MediaPlayerController(
     private val externalStorageMonitor: ExternalStorageMonitor,
     val context: Context
 ) : KoinComponent {
+
     private val activeServerProvider: ActiveServerProvider by inject()
 
     private var created = false
@@ -96,6 +100,14 @@ class MediaPlayerController(
          * We run the event through RxBus in order to throttle them
          */
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            val start = controller?.currentTimeline?.getFirstWindowIndex(isShufflePlayEnabled)
+            Timber.w("On timeline changed. First shuffle play at index: %s", start)
+            deferredPlay?.let {
+                Timber.w("Executing deferred shuffle play")
+                it()
+                deferredPlay = null
+            }
+
             RxBus.playlistPublisher.onNext(playlist.map(MediaItem::toTrack))
         }
 
@@ -150,18 +162,20 @@ class MediaPlayerController(
 
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
             val timeline: Timeline = controller!!.currentTimeline
-            var windowIndex = timeline.getFirstWindowIndex( /* shuffleModeEnabled= */true)
+            var windowIndex = timeline.getFirstWindowIndex(true)
             var count = 0
             Timber.d("Shuffle: windowIndex: $windowIndex, at: $count")
             while (windowIndex != C.INDEX_UNSET) {
                 count++
                 windowIndex = timeline.getNextWindowIndex(
-                    windowIndex, REPEAT_MODE_OFF, /* shuffleModeEnabled= */true
+                    windowIndex, REPEAT_MODE_OFF, true
                 )
                 Timber.d("Shuffle: windowIndex: $windowIndex, at: $count")
             }
         }
     }
+
+    private var deferredPlay: (() -> Unit)? = null
 
     private var cachedMediaItem: MediaItem? = null
 
@@ -259,7 +273,7 @@ class MediaPlayerController(
     private fun publishPlaybackState() {
         val newState = RxBus.StateWithTrack(
             track = currentMediaItem?.toTrack(),
-            index = currentMediaItemIndex,
+            index = if (isShufflePlayEnabled) getCurrentShuffleIndex() else currentMediaItemIndex,
             isPlaying = isPlaying,
             state = playbackState
         )
@@ -316,6 +330,8 @@ class MediaPlayerController(
     @Synchronized
     fun play(index: Int) {
         controller?.seekTo(index, 0L)
+        // FIXME CHECK ITS NOT MAKING PROBLEMS
+        controller?.prepare()
         controller?.play()
     }
 
@@ -404,6 +420,7 @@ class MediaPlayerController(
         }
 
         if (shuffle) isShufflePlayEnabled = true
+        Timber.w("(shuffle) Adding media items")
         controller?.addMediaItems(insertAt, mediaItems)
 
         prepare()
@@ -411,10 +428,19 @@ class MediaPlayerController(
         // Playback doesn't start correctly when the player is in STATE_ENDED.
         // So we need to call seek before (this is what play(0,0)) does.
         // We can't just use play(0,0) then all random playlists will start with the first track.
-        // This means that we need to generate the random first track ourselves.
+        // Additionally the shuffle order becomes clear on after some time, so we need to wait for
+        // the right event, and can start playback only then.
         if (autoPlay) {
-            val start = controller?.currentTimeline?.getFirstWindowIndex(isShufflePlayEnabled) ?: 0
-            play(start)
+            if (isShufflePlayEnabled) {
+                deferredPlay = {
+                    val start = controller?.currentTimeline
+                        ?.getFirstWindowIndex(isShufflePlayEnabled) ?: 0
+                    Timber.i("Deferred shuffle play starting now at index: %s", start)
+                    play(start)
+                }
+            } else {
+                play(0)
+            }
         }
     }
 
@@ -422,6 +448,8 @@ class MediaPlayerController(
     var isShufflePlayEnabled: Boolean
         get() = controller?.shuffleModeEnabled == true
         set(enabled) {
+            Timber.i("Shuffle is now enabled: %s", enabled)
+            RxBus.shufflePlayPublisher.onNext(enabled)
             controller?.shuffleModeEnabled = enabled
         }
 
@@ -494,13 +522,23 @@ class MediaPlayerController(
     }
 
     @Synchronized
-    fun previous() {
+    fun seekToPrevious() {
         controller?.seekToPrevious()
     }
 
     @Synchronized
-    operator fun next() {
+    fun canSeekToPrevious(): Boolean {
+        return controller?.isCommandAvailable(COMMAND_SEEK_TO_PREVIOUS) == true
+    }
+
+    @Synchronized
+    fun seekToNext() {
         controller?.seekToNext()
+    }
+
+    @Synchronized
+    fun canSeekToNext(): Boolean {
+        return controller?.isCommandAvailable(COMMAND_SEEK_TO_NEXT) == true
     }
 
     @Synchronized
@@ -693,15 +731,15 @@ class MediaPlayerController(
         if (currentMediaItem == null) return
         val song = currentMediaItem!!.toTrack()
         song.userRating = rating
-        Thread {
-            try {
-                getMusicService().setRating(song.id, rating)
-            } catch (e: Exception) {
-                Timber.e(e)
+        mainScope.launch {
+            withContext(Dispatchers.IO) {
+                try {
+                    getMusicService().setRating(song.id, rating)
+                } catch (e: Exception) {
+                    Timber.e(e)
+                }
             }
-        }.start()
-        // TODO this would be better handled with a Rx command
-        // updateNotification()
+        }
     }
 
     val currentMediaItem: MediaItem?
@@ -710,8 +748,28 @@ class MediaPlayerController(
     val currentMediaItemIndex: Int
         get() = controller?.currentMediaItemIndex ?: -1
 
+    fun getCurrentShuffleIndex(): Int {
+        val timeline = controller?.currentTimeline!!
+        val currentMediaItemIndex = controller?.currentMediaItemIndex ?: return -1
+        var windowIndex = timeline.getFirstWindowIndex(true)
+        var count = 0
+        while (windowIndex != C.INDEX_UNSET) {
+            if (windowIndex == currentMediaItemIndex) return count
+            count++
+            windowIndex = timeline.getNextWindowIndex(
+                windowIndex, REPEAT_MODE_OFF, true
+            )
+        }
+
+        return -1
+    }
+
     val mediaItemCount: Int
         get() = controller?.mediaItemCount ?: 0
+
+    fun getMediaItemAt(index: Int): MediaItem? {
+        return controller?.getMediaItemAt(index)
+    }
 
     val playlistSize: Int
         get() = controller?.currentTimeline?.windowCount ?: 0
@@ -720,10 +778,6 @@ class MediaPlayerController(
         get() {
             return Util.getPlayListFromTimeline(controller?.currentTimeline, false)
         }
-
-    fun getMediaItemAt(index: Int): MediaItem? {
-        return controller?.getMediaItemAt(index)
-    }
 
     val playlistInPlayOrder: List<MediaItem>
         get() {
