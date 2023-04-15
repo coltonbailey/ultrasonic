@@ -464,6 +464,7 @@ class MediaPlayerController(
 
     @Synchronized
     fun moveItemInPlaylist(oldPos: Int, newPos: Int) {
+        // TODO: This currently does not care about shuffle position.
         controller?.moveMediaItem(oldPos, newPos)
     }
 
