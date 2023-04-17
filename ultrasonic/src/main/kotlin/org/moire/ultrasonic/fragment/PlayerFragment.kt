@@ -365,6 +365,8 @@ class PlayerFragment :
 
         rxBusSubscription += RxBus.playerStateObservable.subscribe {
             update()
+            updateTitle(it.state)
+            updateButtonStates(it.state)
         }
 
         // Query the Jukebox state in an IO Context
@@ -760,7 +762,6 @@ class PlayerFragment :
             onTrackChanged()
         }
         updateSeekBar()
-        requireActivity().invalidateOptionsMenu()
     }
 
     private fun savePlaylistInBackground(playlistName: String) {
@@ -820,8 +821,9 @@ class PlayerFragment :
         }
 
         // Create listener
-        val clickHandler: ((Track, Int) -> Unit) = { _, pos ->
-            mediaPlayerController.play(pos)
+        val clickHandler: ((Track, Int) -> Unit) = { _, listPos ->
+            val mediaIndex = mediaPlayerController.getUnshuffledIndexOf(listPos)
+            mediaPlayerController.play(mediaIndex)
         }
 
         viewAdapter.register(
@@ -1080,19 +1082,16 @@ class PlayerFragment :
 
     @Synchronized
     private fun updateSeekBar() {
-        Timber.i("Calling on updateSeekBar")
+        Timber.i("Calling updateSeekBar")
         val isJukeboxEnabled: Boolean = mediaPlayerController.isJukeboxEnabled
         val millisPlayed: Int = max(0, mediaPlayerController.playerPosition)
         val duration: Int = mediaPlayerController.playerDuration
         val playbackState: Int = mediaPlayerController.playbackState
-        val isPlaying = mediaPlayerController.isPlaying
 
-        if (cancellationToken.isCancellationRequested) return
         if (currentSong != null) {
             positionTextView.text = Util.formatTotalDuration(millisPlayed.toLong(), true)
             durationTextView.text = Util.formatTotalDuration(duration.toLong(), true)
-            progressBar.max =
-                if (duration == 0) 100 else duration // Work-around for apparent bug.
+            progressBar.max = if (duration == 0) 100 else duration // Work-around for apparent bug.
             progressBar.progress = millisPlayed
             progressBar.isEnabled = mediaPlayerController.isPlaying || isJukeboxEnabled
         } else {
@@ -1104,17 +1103,18 @@ class PlayerFragment :
         }
 
         val progress = mediaPlayerController.bufferedPercentage
+        updateBufferProgress(playbackState, progress)
+    }
 
+    private fun updateTitle(playbackState: Int) {
         when (playbackState) {
             Player.STATE_BUFFERING -> {
                 val downloadStatus = resources.getString(
                     R.string.download_playerstate_loading
                 )
-                progressBar.secondaryProgress = progress
                 setTitle(this@PlayerFragment, downloadStatus)
             }
             Player.STATE_READY -> {
-                progressBar.secondaryProgress = progress
                 if (mediaPlayerController.isShufflePlayEnabled) {
                     setTitle(
                         this@PlayerFragment,
@@ -1124,17 +1124,22 @@ class PlayerFragment :
                     setTitle(this@PlayerFragment, R.string.common_appname)
                 }
             }
-            Player.STATE_IDLE,
-            Player.STATE_ENDED,
-            -> {
-            }
+            Player.STATE_IDLE, Player.STATE_ENDED -> {}
             else -> setTitle(this@PlayerFragment, R.string.common_appname)
         }
-
-        updateButtonStates(playbackState, isPlaying)
     }
 
-    private fun updateButtonStates(playbackState: Int, isPlaying: Boolean) {
+    private fun updateBufferProgress(playbackState: Int, progress: Int) {
+        when (playbackState) {
+            Player.STATE_BUFFERING, Player.STATE_READY -> {
+                progressBar.secondaryProgress = progress
+            }
+            else -> {             }
+        }
+    }
+
+    private fun updateButtonStates(playbackState: Int) {
+        val isPlaying = mediaPlayerController.isPlaying
         when (playbackState) {
             Player.STATE_READY -> {
                 pauseButton.isVisible = isPlaying

@@ -11,6 +11,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import androidx.annotation.IntRange
 import androidx.media3.common.C
 import androidx.media3.common.HeartRating
 import androidx.media3.common.MediaItem
@@ -420,7 +421,7 @@ class MediaPlayerController(
         }
 
         if (shuffle) isShufflePlayEnabled = true
-        Timber.w("(shuffle) Adding media items")
+        Timber.w("Adding ${mediaItems.size} media items")
         controller?.addMediaItems(insertAt, mediaItems)
 
         prepare()
@@ -459,6 +460,12 @@ class MediaPlayerController(
         return isShufflePlayEnabled
     }
 
+
+    /**
+     * Returns an estimate of the percentage in the current content up to which data is
+     * buffered, or 0 if no estimate is available.
+     */
+    @get:IntRange(from = 0, to = 100)
     val bufferedPercentage: Int
         get() = controller?.bufferedPercentage ?: 0
 
@@ -750,19 +757,57 @@ class MediaPlayerController(
         get() = controller?.currentMediaItemIndex ?: -1
 
     fun getCurrentShuffleIndex(): Int {
-        val timeline = controller?.currentTimeline!!
         val currentMediaItemIndex = controller?.currentMediaItemIndex ?: return -1
+        return getShuffledIndexOf(currentMediaItemIndex)
+    }
+
+
+    /**
+     * Loops over the timeline windows to find the entry which matches the given closure.
+     *
+     * @param searchClosure Determines the condition which the searched for window needs to match.
+     * @param timeline the timeline to search in.
+     * @return the index of the window that satisfies the search condition,
+     * or [C.INDEX_UNSET] if not found.
+     */
+    private fun getWindowIndexWhere(searchClosure: (Int, Int) -> Boolean): Int {
+        val timeline = controller?.currentTimeline!!
         var windowIndex = timeline.getFirstWindowIndex(true)
         var count = 0
         while (windowIndex != C.INDEX_UNSET) {
-            if (windowIndex == currentMediaItemIndex) return count
+            if (searchClosure(count, windowIndex)) return count
             count++
             windowIndex = timeline.getNextWindowIndex(
                 windowIndex, REPEAT_MODE_OFF, true
             )
         }
 
-        return -1
+        return C.INDEX_UNSET
+    }
+
+
+    /**
+     * Returns the index of the shuffled position of the current playback item given its original
+     * position in the unshuffled timeline.
+     *
+     * @param searchPosition The index of the item in the unshuffled timeline to search for
+     * in the shuffled timeline.
+     * @return The index of the item in the shuffled timeline, or [C.INDEX_UNSET] if not found.
+     */
+    fun getShuffledIndexOf(searchPosition: Int): Int {
+        return getWindowIndexWhere { _, windowIndex -> windowIndex == searchPosition }
+    }
+
+    /**
+     * Returns the index of the unshuffled position of the current playback item given its shuffled
+     * position in the shuffled timeline.
+     *
+     * @param shufflePosition the index of the item in the shuffled timeline to search for in the
+     * unshuffled timeline.
+     * @return the index of the item in the unshuffled timeline, or [C.INDEX_UNSET] if not found.
+     */
+    fun getUnshuffledIndexOf(shufflePosition: Int): Int {
+        return getWindowIndexWhere { count, _ -> count == shufflePosition }
     }
 
     val mediaItemCount: Int
