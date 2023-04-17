@@ -460,7 +460,6 @@ class MediaPlayerController(
         return isShufflePlayEnabled
     }
 
-
     /**
      * Returns an estimate of the percentage in the current content up to which data is
      * buffered, or 0 if no estimate is available.
@@ -761,7 +760,6 @@ class MediaPlayerController(
         return getShuffledIndexOf(currentMediaItemIndex)
     }
 
-
     /**
      * Loops over the timeline windows to find the entry which matches the given closure.
      *
@@ -784,7 +782,6 @@ class MediaPlayerController(
 
         return C.INDEX_UNSET
     }
-
 
     /**
      * Returns the index of the shuffled position of the current playback item given its original

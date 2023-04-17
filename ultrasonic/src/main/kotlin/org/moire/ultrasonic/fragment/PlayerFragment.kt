@@ -1134,7 +1134,7 @@ class PlayerFragment :
             Player.STATE_BUFFERING, Player.STATE_READY -> {
                 progressBar.secondaryProgress = progress
             }
-            else -> {             }
+            else -> { }
         }
     }
 
