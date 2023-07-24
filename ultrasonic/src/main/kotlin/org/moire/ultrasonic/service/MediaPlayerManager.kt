@@ -181,23 +181,22 @@ class MediaPlayerManager(
 
         createMediaController(onCreated)
 
-        rxBusSubscription +=
-            RxBus
-                .activeServerChangingObservable
-                .subscribeOn(AndroidSchedulers.mainThread())
-                .subscribe { oldServer ->
-                    if (oldServer != OFFLINE_DB_ID) {
-                        // When the server changes, the playlist can retain the downloaded songs.
-                        // Incomplete songs should be removed as the new server won't recognise them.
-                        removeIncompleteTracksFromPlaylist()
-                        DownloadService.requestStop()
-                    }
-                    if (controller is JukeboxMediaPlayer) {
-                        // When the server changes, the Jukebox should be released.
-                        // The new server won't understand the jukebox requests of the old one.
-                        switchToLocalPlayer()
-                    }
+        rxBusSubscription += RxBus.activeServerChangingObservable
+            // All interaction with the Media3 needs to happen on the main thread
+            .subscribeOn(RxBus.mainThread())
+            .subscribe { oldServer ->
+                if (oldServer != OFFLINE_DB_ID) {
+                    // When the server changes, the playlist can retain the downloaded songs.
+                    // Incomplete songs should be removed as the new server won't recognise them.
+                    removeIncompleteTracksFromPlaylist()
+                    DownloadService.requestStop()
                 }
+                if (controller is JukeboxMediaPlayer) {
+                    // When the server changes, the Jukebox should be released.
+                    // The new server won't understand the jukebox requests of the old one.
+                    switchToLocalPlayer()
+                }
+            }
 
         rxBusSubscription += RxBus.activeServerChangedObservable.subscribe {
             val jukebox = activeServerProvider.getActiveServer().jukeboxByDefault
@@ -208,19 +207,19 @@ class MediaPlayerManager(
             isJukeboxEnabled = jukebox
         }
 
-        rxBusSubscription += RxBus.throttledPlaylistObservable.subscribe {
-            // Even though Rx should launch on the main thread it doesn't always :(
-            mainScope.launch {
+        rxBusSubscription += RxBus.throttledPlaylistObservable
+            // All interaction with the Media3 needs to happen on the main thread
+            .subscribeOn(RxBus.mainThread())
+            .subscribe {
                 serializeCurrentSession()
             }
-        }
 
-        rxBusSubscription += RxBus.throttledPlayerStateObservable.subscribe {
-            // Even though Rx should launch on the main thread it doesn't always :(
-            mainScope.launch {
+        rxBusSubscription += RxBus.throttledPlayerStateObservable
+            // All interaction with the Media3 needs to happen on the main thread
+            .subscribeOn(RxBus.mainThread())
+            .subscribe {
                 serializeCurrentSession()
             }
-        }
 
         rxBusSubscription += RxBus.shutdownCommandObservable.subscribe {
             clear(false)
