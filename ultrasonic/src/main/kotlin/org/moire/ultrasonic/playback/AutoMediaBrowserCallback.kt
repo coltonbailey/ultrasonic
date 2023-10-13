@@ -299,9 +299,9 @@ class AutoMediaBrowserCallback : MediaLibraryService.MediaLibrarySession.Callbac
             )
             .setIconResId(
                 if (willHeart)
-                    R.drawable.ic_star_hollow
+                    R.drawable.rating_star_hollow
                 else
-                    R.drawable.ic_star_full
+                    R.drawable.rating_star_full
             )
             .setSessionCommand(sessionCommand)
             .setEnabled(true)
