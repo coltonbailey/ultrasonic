@@ -80,12 +80,7 @@ class TrackViewHolder(val view: View) :
     private var rxBusSubscription: CompositeDisposable? = null
 
     @Suppress("ComplexMethod")
-    fun setSong(
-        song: Track,
-        checkable: Boolean,
-        draggable: Boolean,
-        isSelected: Boolean = false
-    ) {
+    fun setSong(song: Track, checkable: Boolean, draggable: Boolean, isSelected: Boolean = false) {
         entry = song
 
         val entryDescription = Util.readableEntryDescription(song)
@@ -239,19 +234,23 @@ class TrackViewHolder(val view: View) :
             3 -> R.drawable.rating_star_3
             4 -> R.drawable.rating_star_4
             5 -> R.drawable.rating_star_5
-            else -> { R.drawable.rating_star_0 }
+            else -> {
+                R.drawable.rating_star_0
+            }
         }
 
         val layers = if (starred) {
             arrayOf(
                 ResourcesCompat.getDrawable(view.resources, ratingDrawable, null)!!,
                 ResourcesCompat.getDrawable(
-                    view.resources, R.drawable.rating_heart_mini_overlay, null
-                )!!,
+                    view.resources,
+                    R.drawable.rating_heart_mini_overlay,
+                    null
+                )!!
             )
         } else {
             arrayOf(
-                ResourcesCompat.getDrawable(view.resources, ratingDrawable, null)!!,
+                ResourcesCompat.getDrawable(view.resources, ratingDrawable, null)!!
             )
         }
 

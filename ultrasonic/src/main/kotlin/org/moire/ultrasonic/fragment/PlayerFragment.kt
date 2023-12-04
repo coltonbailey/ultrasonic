@@ -287,7 +287,9 @@ class PlayerFragment :
         fullHeartDrawable = ResourcesCompat.getDrawable(resources, fullHeart, null)!!
         setLayerDrawableColors(hollowHeartDrawable as LayerDrawable)
         setLayerDrawableColors(
-            fullHeartDrawable as LayerDrawable, RM.attr.colorAccent, RM.attr.colorSurface
+            fullHeartDrawable as LayerDrawable,
+            RM.attr.colorAccent,
+            RM.attr.colorSurface
         )
 
         fiveStar1ImageView.setOnClickListener { setSongRating(1) }
@@ -1278,8 +1280,11 @@ class PlayerFragment :
         fiveStar4ImageView.setImageDrawable(getStarForRating(rating, 3))
         fiveStar5ImageView.setImageDrawable(getStarForRating(rating, 4))
 
-        if (isHeartSet) heartRatingImageView.setImageDrawable(fullHeartDrawable)
-        else heartRatingImageView.setImageDrawable(hollowHeartDrawable)
+        if (isHeartSet) {
+            heartRatingImageView.setImageDrawable(fullHeartDrawable)
+        } else {
+            heartRatingImageView.setImageDrawable(hollowHeartDrawable)
+        }
     }
 
     private fun getStarForRating(rating: Int, position: Int): Drawable {
@@ -1317,7 +1322,8 @@ class PlayerFragment :
 
         RxBus.ratingSubmitter.onNext(
             RatingUpdate(
-                currentSong!!.id, HeartRating(currentSong?.starred ?: false)
+                currentSong!!.id,
+                HeartRating(currentSong?.starred ?: false)
             )
         )
     }

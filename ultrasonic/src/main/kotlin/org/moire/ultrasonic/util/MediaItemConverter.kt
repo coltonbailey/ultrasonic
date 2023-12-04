@@ -169,7 +169,6 @@ fun MediaItem.setRating(rating: Int) {
  */
 @Suppress("ComplexMethod")
 fun MediaItem.toTrack(cacheResult: Boolean = true): Track {
-
     // Check Cache
     val cachedTrack = MediaItemConverter.trackCache[mediaId]?.get()
     if (cachedTrack != null) return cachedTrack

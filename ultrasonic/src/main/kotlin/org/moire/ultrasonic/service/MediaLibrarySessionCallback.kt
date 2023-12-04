@@ -322,10 +322,11 @@ class MediaLibrarySessionCallback :
                 }
             )
             .setIconResId(
-                if (willHeart)
+                if (willHeart) {
                     R.drawable.rating_star_hollow
-                else
+                } else {
                     R.drawable.rating_star_full
+                }
             )
             .setSessionCommand(sessionCommand)
             .setEnabled(true)
