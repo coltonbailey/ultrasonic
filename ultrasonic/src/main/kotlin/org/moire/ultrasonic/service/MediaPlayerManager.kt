@@ -238,7 +238,8 @@ class MediaPlayerManager(
         rxBusSubscription += RxBus.ratingSubmitterObservable.subscribe {
             // Ensure correct thread
             mainScope.launch {
-                val mediaItem = playlist.first { item -> item.getTrackId() == it.id }
+                val mediaItem =
+                    playlist.firstOrNull { item -> item.getTrackId() == it.id } ?: return@launch
                 if (it.rating is HeartRating) {
                     mediaItem.setStarred(it.rating.isHeart)
                 }

@@ -167,7 +167,7 @@ fun MediaItem.setRating(rating: Int) {
 /**
  * Extension function to convert a MediaItem to a Track, using the cache if possible
  */
-@Suppress("ComplexMethod")
+@Suppress("ComplexMethod", "LongMethod")
 fun MediaItem.toTrack(cacheResult: Boolean = true): Track {
     // Check Cache
     val cachedTrack = MediaItemConverter.trackCache[mediaId]?.get()
