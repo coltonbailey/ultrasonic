@@ -12,7 +12,7 @@ detekt                 = "1.23.4"
 preferences            = "1.2.1"
 media3                 = "1.2.0"
 
-androidSupport         = "1.7.0"
+androidSupport         = "1.9.1"
 materialDesign         = "1.10.0"
 constraintLayout       = "2.1.4"
 activity               = "1.8.1"
