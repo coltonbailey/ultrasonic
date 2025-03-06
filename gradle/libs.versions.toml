@@ -1,9 +1,9 @@
 [versions]
 # You need to run ./gradlew wrapper after updating the version
-gradle                 = "8.7.1"
+gradle                 = "8.10.2"
 
 navigation             = "2.7.5"
-gradlePlugin           = "8.7.1"
+gradlePlugin           = "8.8.2"
 androidxcar            = "1.2.0"
 androidxcore           = "1.12.0"
 ktlint                 = "1.0.1"
