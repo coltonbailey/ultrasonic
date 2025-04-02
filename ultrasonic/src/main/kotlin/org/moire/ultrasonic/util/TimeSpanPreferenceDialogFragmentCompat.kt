@@ -50,7 +50,7 @@ class TimeSpanPreferenceDialogFragmentCompat : PreferenceDialogFragmentCompat(),
             }
         }
         val preference: Preference = preference
-        preference.sharedPreferences!!.edit{ putString(preference.key, persisted) }
+        preference.sharedPreferences!!.edit { putString(preference.key, persisted) }
     }
 
     @Suppress("UNCHECKED_CAST")
