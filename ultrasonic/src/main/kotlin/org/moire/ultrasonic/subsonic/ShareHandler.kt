@@ -1,6 +1,6 @@
 /*
  * ShareHandler.kt
- * Copyright (C) 2009-2022 Ultrasonic developers
+ * Copyright (C) 2009-2023 Ultrasonic developers
  *
  * Distributed under terms of the GNU GPLv3 license.
  */
@@ -254,7 +254,7 @@ class ShareHandler {
                 val timeSpanAmount: Int = timeSpanPicker!!.timeSpanAmount
                 Settings.defaultShareExpiration =
                     if (!noExpirationCheckBox!!.isChecked && timeSpanAmount > 0) {
-                        String.format("%d:%s", timeSpanAmount, timeSpanType)
+                        String.format(Locale.ROOT, "%d:%s", timeSpanAmount, timeSpanType)
                     } else {
                         ""
                     }

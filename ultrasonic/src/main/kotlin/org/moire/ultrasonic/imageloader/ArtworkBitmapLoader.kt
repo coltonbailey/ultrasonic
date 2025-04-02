@@ -1,6 +1,6 @@
 /*
  * ArtworkBitmapLoader.kt
- * Copyright (C) 2009-2022 Ultrasonic developers
+ * Copyright (C) 2009-2023 Ultrasonic developers
  *
  * Distributed under terms of the GNU GPLv3 license.
  */
@@ -30,6 +30,11 @@ class ArtworkBitmapLoader : BitmapLoader, KoinComponent {
         MoreExecutors.listeningDecorator(
             Executors.newSingleThreadExecutor()
         )
+    }
+
+    override fun supportsMimeType(mimeType: String): Boolean {
+        // TODO: Implement?
+        return true
     }
 
     override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> {

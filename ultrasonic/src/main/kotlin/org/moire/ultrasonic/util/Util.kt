@@ -1,6 +1,6 @@
 /*
  * Util.kt
- * Copyright (C) 2009-2022 Ultrasonic developers
+ * Copyright (C) 2009-2023 Ultrasonic developers
  *
  * Distributed under terms of the GNU GPLv3 license.
  */
@@ -41,6 +41,7 @@ import androidx.annotation.ColorInt
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -617,12 +618,12 @@ object Util {
     }
 
     fun getUriToDrawable(context: Context, @AnyRes drawableId: Int): Uri {
-        return Uri.parse(
+        return (
             ContentResolver.SCHEME_ANDROID_RESOURCE +
                 "://" + context.resources.getResourcePackageName(drawableId) +
                 '/' + context.resources.getResourceTypeName(drawableId) +
                 '/' + context.resources.getResourceEntryName(drawableId)
-        )
+            ).toUri()
     }
 
     data class ReadableEntryDescription(
