@@ -4,6 +4,7 @@ import android.net.Uri
 import android.os.Environment
 import com.squareup.picasso.Picasso
 import com.squareup.picasso.Request
+import java.io.File
 import java.io.IOException
 import org.amshove.kluent.`should be equal to`
 import org.amshove.kluent.`should not be`
@@ -19,7 +20,6 @@ import org.moire.ultrasonic.api.subsonic.SubsonicAPIClient
 import org.moire.ultrasonic.api.subsonic.response.StreamResponse
 import org.moire.ultrasonic.util.FileUtil
 import org.robolectric.RobolectricTestRunner
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class CoverArtRequestHandlerTest {
