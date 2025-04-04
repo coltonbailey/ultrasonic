@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="background_task.network_error">Ocorreu um erro de rede. Verifique o endereço do servidor ou tente mais tarde.</string>
-    <string name="background_task.unsupported_api">Server api v%1$s does not support this function.</string>
+    <string name="background_task.unsupported_api">A API do servidor v%1$s não suporta esta função.</string>
     <string name="background_task.no_network">Este aplicativo requer acesso à rede. Ligue o Wi-Fi ou a rede de dados.</string>
     <string name="background_task.not_found">Recurso não encontrado. Verifique o endereço do servidor.</string>
     <string name="background_task.parse_error">Não entendi a resposta. Verifique o endereço do servidor.</string>
@@ -49,17 +49,17 @@
     <string name="download.menu_jukebox_off">Jukebox Desligado</string>
     <string name="download.menu_jukebox_on">Jukebox Ligado</string>
     <string name="download.menu_lyrics">Letras</string>
-    <string name="download.menu_save">Salvar Playlist</string>
+    <string name="download.menu_save">Gravar Playlist</string>
     <string name="download.menu_screen_off">Ecrã Desligado</string>
     <string name="download.menu_screen_on">Ecrã Ligado</string>
-    <string name="download.menu_show_album">Mostrar Álbum</string>
+    <string name="download.menu_show_album">Ir para o Álbum</string>
     <string name="download.menu_shuffle">Misturar</string>
     <string name="download.playerstate_playing_shuffle">Tocando misturado</string>
-    <string name="download.playlist_done">Playlist salva com sucesso.</string>
-    <string name="download.playlist_error">Falha ao salvar a playlist, Tente mais tarde.</string>
+    <string name="download.playlist_done">Playlist gravada.</string>
+    <string name="download.playlist_error">Falha ao gravar a playlist, tente de novo mais tarde.</string>
     <string name="download.playlist_name">Entre o nome da playlist:</string>
-    <string name="download.playlist_saving">Salvando playlist \"%s\"…</string>
-    <string name="download.playlist_title">Salvar Playlist</string>
+    <string name="download.playlist_saving">A gravar playlist \"%s\"…</string>
+    <string name="download.playlist_title">Gravar Playlist</string>
     <string name="download.repeat_all">Repetir Tudo</string>
     <string name="download.repeat_off">Repetição Desligada</string>
     <string name="download.repeat_single">Repetir Música</string>
@@ -88,7 +88,7 @@
     <string name="main.welcome_title">Bem-vindo!</string>
     <string name="menu.about">Sobre</string>
     <string name="menu.common">Comum</string>
-    <string name="menu.deleted_playlist">Playlist apagada %s</string>
+    <string name="menu.deleted_playlist">Playlist %s apagada</string>
     <string name="menu.deleted_playlist_error">Falha ao apagar a playlist %s</string>
     <string name="menu.exit">Sair</string>
     <string name="menu.settings">Configurações</string>
@@ -163,7 +163,7 @@
     <string name="settings.directory_cache_time_5">5 minutos</string>
     <string name="settings.directory_cache_time_60">1 hora</string>
     <string name="settings.disc_sort">Classificar Músicas por Álbum</string>
-    <string name="settings.disc_sort_summary">Classificar músicas pelo número do álbum e faixas.</string>
+    <string name="settings.disc_sort_summary">Classificar músicas pelo número do álbum e da faixa</string>
     <string name="settings.display_bitrate_summary">Adiciona o nome do artista com a taxa de bits e sufixo do ficheiro</string>
     <string name="settings.hide_media_summary">Esconder músicas de outros aplicativos.</string>
     <string name="settings.hide_media_title">Esconder de Outros</string>
@@ -198,10 +198,10 @@
     <string name="settings.network_title">Rede</string>
     <string name="settings.other_title">Outras Configurações</string>
     <string name="settings.playback_control_title">Configurações de Controle de Reprodução</string>
-    <string name="settings.playback.resume_on_bluetooth_device">Resume when a Bluetooth device is connected</string>
-    <string name="settings.playback.pause_on_bluetooth_device">Pause when a Bluetooth device is disconnected</string>
+    <string name="settings.playback.resume_on_bluetooth_device">Retomar ao conectar o dispositivo Bluetooth</string>
+    <string name="settings.playback.pause_on_bluetooth_device">Pausar quando o dispositivo Bluetooth desconectar</string>
     <string name="settings.playback.bluetooth_all">Todos os dispositivos Bluetooth</string>
-    <string name="settings.playback.bluetooth_a2dp">Only audio (A2DP) devices</string>
+    <string name="settings.playback.bluetooth_a2dp">Somente dispositivos de áudio (A2DP)</string>
     <string name="settings.playback.bluetooth_disabled">Disabilitando</string>
     <string name="settings.playback.resume_play_on_headphones_plug.title">Retomar ao inserir Auscultadores</string>
     <string name="settings.playback.resume_play_on_headphones_plug.summary">O aplicativo retomará a reprodução em pausa na inserção dos auscultadores no dispositivo.</string>
@@ -250,7 +250,7 @@
     <string name="settings.use_id3_summary">Usa as etiquetas ID3 ao invés do sistema de ficheiros</string>
     <string name="main.video" tools:ignore="UnusedResources">Vídeo</string>
     <string name="song_details.kbps">%d kbps</string>
-    <string name="util.no_time" tools:ignore="TypographyDashes">—:——</string>
+    <string name="util.no_time" tools:ignore="TypographyDashes">‒:‒‒</string>
     <string name="util.zero_time">0:00</string>
     <string name="widget.initial_text">Toque para selecionar a música</string>
     <string name="widget.sdcard_busy">Cartão SD indisponível</string>
@@ -280,23 +280,23 @@
     <string name="share_comment">Comentar</string>
     <string name="settings.share_expiration">Tempo até expirar</string>
     <string name="download_song_removed">\"%s\" foi removido da playlist</string>
-    <string name="download.share_playlist">Compartilhar Playlist</string>
+    <string name="download.share_playlist">Partilhar Playlist</string>
     <string name="settings.share_greeting_default">Saudação Padrão</string>
     <string name="share_default_greeting">Confira esta música que compartilhei do %s</string>
     <string name="share_via">Compartilhar músicas via</string>
     <string name="menu.share">Compartilhar</string>
-    <string name="download.menu_show_artist">Mostrar Artista</string>
+    <string name="download.menu_show_artist">Ir ao Artista</string>
     <string name="common_multiple_years">Múltiplos Anos</string>
-    <string name="server_selector.label">Configured servers</string>
+    <string name="server_selector.label">Servidores configurados</string>
     <string name="server_selector.delete_confirmation">Tem a certeza de querer deletar o servidor\?</string>
-    <string name="server_editor.label">Editing server</string>
+    <string name="server_editor.label">Editando servidor</string>
     <string name="server_editor.new_label">Adicionar Servidor</string>
-    <string name="server_editor.leave_confirmation">Are you sure you want to leave and lose your changes?</string>
-    <string name="server_editor.required">This field is required</string>
-    <string name="server_menu.edit">Edit</string>
+    <string name="server_editor.leave_confirmation">Tem certeza que quer sair e descartar suas alterações?</string>
+    <string name="server_editor.required">Este campo é necessário</string>
+    <string name="server_menu.edit">Editar</string>
     <string name="server_menu.delete">Apagar</string>
-    <string name="server_menu.move_up">Move up</string>
-    <string name="server_menu.move_down">Move down</string>
+    <string name="server_menu.move_up">Para cima</string>
+    <string name="server_menu.move_down">Para baixo</string>
     <string name="server_editor.authentication">Authentication</string>
     <string name="server_editor.advanced">Configurações avançadas</string>
     <plurals name="n_songs">
@@ -305,7 +305,7 @@
         <item quantity="other">%d músicas</item>
     </plurals>
     <!-- Subsonic api errors -->
-    <string name="api.subsonic.generic">Erro de api genérico: %1$s</string>
+    <string name="api.subsonic.generic">Erro genérico de API: %1$s</string>
     <string name="api.subsonic.generic.no.message">nenhuma mensagem fornecida pelo servidor</string>
     <string name="api.subsonic.token_auth_not_supported_for_ldap">A autenticação por token não é suportada para usuários LDAP.</string>
     <string name="api.subsonic.not_authenticated">Login ou senha errada.</string>
@@ -448,5 +448,16 @@
         <item quantity="other">%d músicas adicionadas após a atual</item>
     </plurals>
     <string name="settings.use_hw_offload_title">Usar a reprodução por hardware (experimental)</string>
-    <string name="settings.use_hw_offload_description">Tenta reproduzir a mídia usando o chip decodificador de mídia do telefone. Isso pode melhorar o uso da bateria.</string>
+    <string name="settings.use_hw_offload_description">Tente reproduzir a média usando o chip de descodificador de média no seu telefone. Isso pode melhorar o uso da bateria. Alguns utilizadores relatam falhas na reprodução quando ativam esta opção!</string>
+    <string name="settings.share_options">Opções</string>
+    <string name="shortcut_play_random_songs_long">Tocar músicas aleatórias</string>
+    <string name="shortcut_play_random_songs_short">Músicas aleatórias</string>
+    <plurals name="n_songs_added_play_now">
+        <item quantity="one">%d música adicionada na fila</item>
+        <item quantity="many">%d músicas adicionadas na fila</item>
+        <item quantity="other">%d músicas adicionadas na fila</item>
+    </plurals>
+    <string name="foreground_exception_text">Pressione no botão de reprodução na notificação de média se ainda estiver presente, caso contrário, abra a app para iniciar a reprodução e reconecte a sessão ao controlador</string>
+    <string name="foreground_exception_title">A reprodução não pode ser retomada</string>
+    <string name="settings.max_bitrate_pinning">Taxa Máxima de Bits - Favoritando música permanentemente</string>
 </resources>
