@@ -259,16 +259,7 @@ object FileUtil {
         get() {
             // Return cached if possible
             if (cachedUltrasonicDirectory != null) return cachedUltrasonicDirectory!!
-
-            @Suppress("DEPRECATION")
-            cachedUltrasonicDirectory = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-                File(
-                    Environment.getExternalStorageDirectory(),
-                    "Android/data/org.moire.ultrasonic"
-                )
-            } else {
-                UApp.applicationContext().getExternalFilesDir(null)!!
-            }
+            cachedUltrasonicDirectory = UApp.applicationContext().getExternalFilesDir(null)!!
 
             return cachedUltrasonicDirectory!!
         }

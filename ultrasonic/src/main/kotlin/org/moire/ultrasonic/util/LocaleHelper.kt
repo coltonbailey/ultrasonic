@@ -25,11 +25,7 @@ class LocaleHelper(base: Context?) : ContextWrapper(base) {
                 val config = context.resources.configuration
                 val locale = Locale.forLanguageTag(language)
                 Locale.setDefault(locale)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    setSystemLocale(config, locale)
-                } else {
-                    setSystemLocaleLegacy(config, locale)
-                }
+                setSystemLocale(config, locale)
 
                 config.setLayoutDirection(locale)
                 context = context.createConfigurationContext(config)
@@ -37,13 +33,7 @@ class LocaleHelper(base: Context?) : ContextWrapper(base) {
             return LocaleHelper(context)
         }
 
-        @Suppress("DEPRECATION")
-        private fun setSystemLocaleLegacy(config: Configuration, locale: Locale?) {
-            config.locale = locale
-        }
-
-        @RequiresApi(Build.VERSION_CODES.N)
-        fun setSystemLocale(config: Configuration, locale: Locale?) {
+        private fun setSystemLocale(config: Configuration, locale: Locale?) {
             config.setLocale(locale)
         }
     }

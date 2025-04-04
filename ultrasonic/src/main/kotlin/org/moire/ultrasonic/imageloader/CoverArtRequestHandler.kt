@@ -85,12 +85,6 @@ class CoverArtRequestHandler(private val client: SubsonicAPIClient) : RequestHan
             BitmapFactory.decodeFile(path, opt)
 
             // Now set the remaining flags
-            @Suppress("DEPRECATION")
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
-                opt.inDither = true
-                opt.inPreferQualityOverSpeed = true
-            }
-
             opt.inSampleSize = Util.calculateInSampleSize(
                 opt,
                 size,

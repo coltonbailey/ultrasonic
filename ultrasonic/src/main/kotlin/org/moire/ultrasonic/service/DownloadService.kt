@@ -509,11 +509,7 @@ class DownloadService : Service(), KoinComponent {
             try {
                 val context = UApp.applicationContext()
                 val intent = Intent(context, DownloadService::class.java)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(intent)
-                } else {
-                    context.startService(intent)
-                }
+                context.startForegroundService(intent)
             } catch (e: IllegalStateException) {
                 Timber.w(e, "Failed to start download service: the app is in the background")
             }
