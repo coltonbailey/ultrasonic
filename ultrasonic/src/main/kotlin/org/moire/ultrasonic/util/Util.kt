@@ -321,7 +321,7 @@ object Util {
         val network = connManager.activeNetwork
             ?: return false // Nothing connected
         connManager.getNetworkInfo(network)
-            ?: return true  // Better be safe than sorry
+            ?: return true // Better be safe than sorry
         val capabilities = connManager.getNetworkCapabilities(network)
             ?: return true // Better be safe than sorry
         return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)

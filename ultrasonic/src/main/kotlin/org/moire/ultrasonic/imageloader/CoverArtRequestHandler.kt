@@ -2,7 +2,6 @@ package org.moire.ultrasonic.imageloader
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.os.Build
 import com.squareup.picasso.Picasso.LoadedFrom.DISK
 import com.squareup.picasso.Picasso.LoadedFrom.NETWORK
 import com.squareup.picasso.Request

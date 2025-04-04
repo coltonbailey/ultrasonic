@@ -7,7 +7,6 @@
 
 package org.moire.ultrasonic.service
 
-import android.os.Build
 import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.car.app.connection.CarConnection

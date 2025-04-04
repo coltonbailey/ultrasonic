@@ -10,8 +10,6 @@ package org.moire.ultrasonic.util
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Configuration
-import android.os.Build
-import androidx.annotation.RequiresApi
 import java.util.Locale
 
 /**

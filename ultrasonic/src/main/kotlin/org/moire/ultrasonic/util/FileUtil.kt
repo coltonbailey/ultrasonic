@@ -8,8 +8,6 @@
 package org.moire.ultrasonic.util
 
 import android.content.Context
-import android.os.Build
-import android.os.Environment
 import android.text.TextUtils
 import android.util.Pair
 import java.io.BufferedWriter
