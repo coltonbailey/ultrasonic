@@ -300,22 +300,7 @@ class PlaybackService :
         }
 
         override fun onTracksChanged(tracks: Tracks) {
-            val groups = tracks.groups
-            if (!groups.isEmpty()) {
-                if (groups.size != 1) {
-                    Timber.w("Unexpected track group size: %d", groups.size)
-                    return
-                }
-                val metadata = tracks.groups.first().getTrackFormat(0).metadata
-                if (metadata != null) {
-                    Timber.d("New metadata: %s", metadata)
-                    applyReplayGain(
-                        ReplayGainType.TrackGainWithFallback,
-                        player as ExoPlayer,
-                        metadata
-                    )
-                }
-            }
+            updateReplayGain(tracks)
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -356,6 +341,27 @@ class PlaybackService :
 
         launch {
             DownloadService.download(nextSongs, isHighPriority = true)
+        }
+    }
+
+    private fun updateReplayGain(tracks: Tracks) {
+        // Always reset the volume to the default in case we fail to set replaygain for some reason.
+        player.volume = 1f
+        val groups = tracks.groups
+        if (!groups.isEmpty()) {
+            if (groups.size != 1) {
+                Timber.w("Unexpected track group size: %d", groups.size)
+                return
+            }
+            val metadata = tracks.groups.first().getTrackFormat(0).metadata
+            if (metadata != null) {
+                Timber.d("New metadata: %s", metadata)
+                applyReplayGain(
+                    ReplayGainType.TrackGainWithFallback,
+                    player as ExoPlayer,
+                    metadata
+                )
+            }
         }
     }
 
