@@ -21,6 +21,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.Tracks
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -296,6 +297,25 @@ class PlaybackService :
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
             // Handles playlist changes, e.g. when tracks are reordered or deleted
             cacheNextSongs()
+        }
+
+        override fun onTracksChanged(tracks: Tracks) {
+            val groups = tracks.groups
+            if (!groups.isEmpty()) {
+                if (groups.size != 1) {
+                    Timber.w("Unexpected track group size: %d", groups.size)
+                    return
+                }
+                val metadata = tracks.groups.first().getTrackFormat(0).metadata
+                if (metadata != null) {
+                    Timber.d("New metadata: %s", metadata)
+                    applyReplayGain(
+                        ReplayGainType.TrackGainWithFallback,
+                        player as ExoPlayer,
+                        metadata
+                    )
+                }
+            }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
