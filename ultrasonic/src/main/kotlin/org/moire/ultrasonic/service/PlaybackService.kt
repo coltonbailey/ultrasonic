@@ -356,11 +356,12 @@ class PlaybackService :
             val metadata = tracks.groups.first().getTrackFormat(0).metadata
             if (metadata != null) {
                 Timber.d("New metadata: %s", metadata)
-                applyReplayGain(
+                val volume = getReplayGainVolume(
                     ReplayGainType.TrackGainWithFallback,
-                    player as ExoPlayer,
                     metadata
                 )
+                Timber.d("Applying ReplayGain adjustment: %f", volume)
+                player.volume = volume
             }
         }
     }

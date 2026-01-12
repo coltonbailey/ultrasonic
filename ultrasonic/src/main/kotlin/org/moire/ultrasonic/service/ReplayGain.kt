@@ -10,12 +10,10 @@ package org.moire.ultrasonic.service
 import androidx.annotation.OptIn
 import androidx.core.math.MathUtils
 import androidx.media3.common.Metadata
-import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
 import kotlin.math.pow
-import timber.log.Timber
 
 const val RG_TRACK = "REPLAYGAIN_TRACK_GAIN"
 const val RG_ALBUM = "REPLAYGAIN_ALBUM_GAIN"
@@ -41,10 +39,11 @@ enum class ReplayGainType {
 }
 
 /**
- * Applies replaygain to an ExoPlayer instance. This is based off Vanilla Music's implementation.
+ * Returns desired volume on a scale of 0f to 1f based on replayGain tags in 'metadata'.
+ * This is based off Vanilla Music's implementation.
  */
 @OptIn(UnstableApi::class)
-fun applyReplayGain(replayGainType: ReplayGainType, player: Player, metadata: Metadata) {
+fun getReplayGainVolume(replayGainType: ReplayGainType, metadata: Metadata): Float {
     val gain = parseReplayGain(metadata)
 
     var adjust = 0f
@@ -74,15 +73,11 @@ fun applyReplayGain(replayGainType: ReplayGainType, player: Player, metadata: Me
     // https://wiki.hydrogenaudio.org/index.php?title=ReplayGain_1.0_specification#Loudness_normalization
     // Ensure this is clamped to 0 or 1 so that it can be used as a volume. If no replaygain tags
     // were found adjust ends up being 1.0, max volume.
-    val volume = MathUtils.clamp(
+    return MathUtils.clamp(
         (LOUDNESS_COEFFICIENT.pow((adjust / LOUDNESS_EXPONENT_DENOMINATOR))),
         0f,
         1f
     )
-
-    Timber.d("Applying ReplayGain adjustment: %f", volume)
-
-    player.volume = volume
 }
 
 @OptIn(UnstableApi::class)
