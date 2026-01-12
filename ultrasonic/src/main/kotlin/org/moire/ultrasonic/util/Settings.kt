@@ -248,6 +248,8 @@ object Settings {
 
     var useHwOffload by BooleanSetting(getKey(R.string.setting_key_hardware_offload), false)
 
+    var enableReplayGain by BooleanSetting(getKey(R.string.setting_key_enable_replaygain), false)
+
     @JvmStatic
     var firstInstalledVersion by IntSetting(
         getKey(R.string.setting_key_first_installed_version),

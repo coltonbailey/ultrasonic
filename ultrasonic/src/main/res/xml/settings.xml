@@ -111,6 +111,12 @@
             a:summary="@string/settings.use_hw_offload_description"
             a:title="@string/settings.use_hw_offload_title"
             app:iconSpaceReserved="false" />
+        <CheckBoxPreference
+            a:defaultValue="false"
+            a:key="@string/setting_key.enable_replaygain"
+            a:summary="@string/settings.enable_replaygain_description"
+            a:title="@string/settings.enable_replaygain_title"
+            app:iconSpaceReserved="false" />
     </PreferenceCategory>
     <PreferenceCategory
         a:title="@string/settings.notifications_title"

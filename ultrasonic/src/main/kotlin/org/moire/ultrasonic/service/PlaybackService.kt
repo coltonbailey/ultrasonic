@@ -347,6 +347,7 @@ class PlaybackService :
     private fun updateReplayGain(tracks: Tracks) {
         // Always reset the volume to the default in case we fail to set replaygain for some reason.
         player.volume = 1f
+        if (!Settings.enableReplayGain) return
         val groups = tracks.groups
         if (!groups.isEmpty()) {
             if (groups.size != 1) {
