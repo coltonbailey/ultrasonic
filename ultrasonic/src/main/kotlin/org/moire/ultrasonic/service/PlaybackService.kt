@@ -347,7 +347,32 @@ class PlaybackService :
     private fun updateReplayGain(tracks: Tracks) {
         // Always reset the volume to the default in case we fail to set replaygain for some reason.
         player.volume = 1f
-        if (!Settings.enableReplayGain) return
+        val context = UApp.applicationContext()
+        var replayGainType = ReplayGainType.TrackGainWithFallback
+        when (Settings.replayGain) {
+            context.getString(R.string.setting_key_replaygain_disabled) -> return
+
+            context.getString(R.string.setting_key_replaygain_dynamic) -> {
+                // TODO(@spacewoodchuck): Implement me correctly.
+                replayGainType = ReplayGainType.TrackGainWithFallback
+            }
+
+            context.getString(R.string.setting_key_replaygain_prefer_track) -> {
+                replayGainType = ReplayGainType.TrackGainWithFallback
+            }
+
+            context.getString(R.string.setting_key_replaygain_prefer_album) -> {
+                replayGainType = ReplayGainType.AlbumGainWithFallback
+            }
+
+            context.getString(R.string.setting_key_replaygain_track_only) -> {
+                replayGainType = ReplayGainType.TrackGain
+            }
+
+            context.getString(R.string.setting_key_replaygain_album_only) -> {
+                replayGainType = ReplayGainType.AlbumGain
+            }
+        }
         val groups = tracks.groups
         if (!groups.isEmpty()) {
             if (groups.size != 1) {
@@ -358,7 +383,7 @@ class PlaybackService :
             if (metadata != null) {
                 Timber.d("New metadata: %s", metadata)
                 val volume = getReplayGainVolume(
-                    ReplayGainType.TrackGainWithFallback,
+                    replayGainType,
                     metadata
                 )
                 Timber.d("Applying ReplayGain adjustment: %f", volume)
