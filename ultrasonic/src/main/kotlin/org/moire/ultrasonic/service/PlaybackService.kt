@@ -406,7 +406,7 @@ class PlaybackService :
                     replayGainType,
                     metadata
                 )
-                Timber.d("Applying ReplayGain adjustment: %f", volume)
+                Timber.d("Applying ReplayGain %s adjustment: %f", replayGainType, volume)
                 player.volume = volume
             }
         }
