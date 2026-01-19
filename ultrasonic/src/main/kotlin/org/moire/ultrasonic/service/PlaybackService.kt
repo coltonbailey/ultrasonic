@@ -344,6 +344,23 @@ class PlaybackService :
         }
     }
 
+    private fun isSingleAlbumPlaylist(): Boolean {
+        val nextSongs = Util.getPlayListFromTimeline(
+            player.currentTimeline,
+            player.shuffleModeEnabled
+        ).map {
+            // These items should skip the MediaItemConverter cache.
+            // The cache contains the controller's items, which may be modified (e.g. their rating)
+            it.toTrack(false)
+        }
+        if (nextSongs.isEmpty()) return true
+        val album = nextSongs[0].album
+        for (i in 1 until nextSongs.size) {
+            if (nextSongs[i].album != album) return false
+        }
+        return true
+    }
+
     private fun updateReplayGain(tracks: Tracks) {
         // Always reset the volume to the default in case we fail to set replaygain for some reason.
         player.volume = 1f
@@ -353,8 +370,11 @@ class PlaybackService :
             context.getString(R.string.setting_key_replaygain_disabled) -> return
 
             context.getString(R.string.setting_key_replaygain_dynamic) -> {
-                // TODO(@spacewoodchuck): Implement me correctly.
-                replayGainType = ReplayGainType.TrackGainWithFallback
+                if (isSingleAlbumPlaylist()) {
+                    replayGainType = ReplayGainType.AlbumGainWithFallback
+                } else {
+                    replayGainType = ReplayGainType.TrackGainWithFallback
+                }
             }
 
             context.getString(R.string.setting_key_replaygain_prefer_track) -> {
