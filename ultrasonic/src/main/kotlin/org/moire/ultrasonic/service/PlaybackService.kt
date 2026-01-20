@@ -355,6 +355,7 @@ class PlaybackService :
         }
         if (nextSongs.isEmpty()) return true
         val album = nextSongs[0].album
+        if (album == null || album.isEmpty()) return false
         for (i in 1 until nextSongs.size) {
             if (nextSongs[i].album != album) return false
         }
