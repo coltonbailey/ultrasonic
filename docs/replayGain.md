@@ -13,13 +13,13 @@ replayGain can be enabled in the Ultrasonic settings. The following modes are su
  * **Prefer Album**
      * Always uses album gain but falls back to track gain if album gain is missing.
  * **Track Only**
-     * Always uses track gain, will not fall back to album gain.
+     * Always uses track gain, will not fallback to album gain.
  * **Album Only**
-     * Always uses album gain, will not fall back to track gain.
+     * Always uses album gain, will not fallback to track gain.
  * **Track Unless Playing an Album**
-    * If all the songs in the current playlist are from the same album then album gain metadata is
-      used, otherwise track gain metadata is used. If album is missing but track gain is present it
-      it will use track gain and vice-versa.
+    * If all the songs in the current playlist are from the same album then album gain is used,
+      otherwise track gain is used. If album or track gain is missing it will attempt to fallback to
+      the other gain tag.
 
 ## Adding replayGain Metadata
 
@@ -44,8 +44,9 @@ recommended to tag all songs with replayGain metadata or disable replayGain.
 should use album gain or track gain. This means choosing album or track gain will be inconsistent if
 a playlist has multiple albums but at least 30 consecutive songs are from the same album.
 
-'**Track Unless Playing an Album**' mode only examines the album tag when examining a playlist to
-determine if album or track gain should be used. Other relevant tags such as album id are ignored.
+'**Track Unless Playing an Album**' mode only considers the album tag when examining a playlist to
+determine if album or track gain should be used. Other potentially relevant tags such as album id
+are ignored.
 
 ## Unsupported Features
 
