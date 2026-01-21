@@ -9,7 +9,10 @@ package org.moire.ultrasonic.service
 
 import android.text.TextUtils
 import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Metadata
+import androidx.media3.common.Player
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.Tracks
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
@@ -20,15 +23,18 @@ import org.junit.Test
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.MockedStatic.Verification
 import org.mockito.Mockito
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 class ReplayGainTest {
+    private val mockPlayer: Player = mock()
+
     private fun expectedVolume(replayGain: Float): Float = 10f.pow(replayGain / 20f)
 
     private fun buildTracks(vararg entries: Metadata.Entry): Tracks {
         // Creating a TrackGroup calls TextUtils.isEmpty() which needs to be mocked for the test.
         Mockito.mockStatic<TextUtils?>(TextUtils::class.java).use { utilities ->
-            utilities.`when`<Any?>(Verification { TextUtils.isEmpty(anyString()) })
-                .thenReturn(true)
+            utilities.`when`<Any?>(Verification { TextUtils.isEmpty(anyString()) }).thenReturn(true)
 
             val metadata = Metadata(*entries)
             val format = Format.Builder().setMetadata(metadata).build()
@@ -44,12 +50,153 @@ class ReplayGainTest {
     }
 
     @Test
+    fun `playlist is from single album`() {
+        val playlist = mutableListOf(
+            MediaItem.Builder().setMediaMetadata(
+                MediaMetadata.Builder().setAlbumTitle("Album1").setTitle("Title1").build()
+            ).build(),
+            MediaItem.Builder().setMediaMetadata(
+                MediaMetadata.Builder().setAlbumTitle("Album1").setTitle("Title2").build()
+            ).build(),
+            MediaItem.Builder().setMediaMetadata(
+                MediaMetadata.Builder().setAlbumTitle("Album1").setTitle("Title3").build()
+            ).build()
+        )
+        val timeline = PlaylistTimeline(playlist)
+        whenever(
+            mockPlayer.currentTimeline
+        ).thenReturn(timeline)
+        whenever(
+            mockPlayer.shuffleModeEnabled
+        ).thenReturn(false)
+        isSingleAlbumPlaylist(mockPlayer) shouldBeEqualTo true
+    }
+
+    @Test
+    fun `playlist is from multiple albums`() {
+        val playlist = mutableListOf(
+            MediaItem.Builder().setMediaMetadata(
+                MediaMetadata.Builder().setAlbumTitle("Album1").setTitle("Title1").build()
+            ).build(),
+            MediaItem.Builder().setMediaMetadata(
+                MediaMetadata.Builder().setAlbumTitle("Album2").setTitle("Title2").build()
+            ).build(),
+            MediaItem.Builder().setMediaMetadata(
+                MediaMetadata.Builder().setAlbumTitle("Album1").setTitle("Title3").build()
+            ).build()
+        )
+        val timeline = PlaylistTimeline(playlist)
+        whenever(
+            mockPlayer.currentTimeline
+        ).thenReturn(timeline)
+        whenever(
+            mockPlayer.shuffleModeEnabled
+        ).thenReturn(false)
+        isSingleAlbumPlaylist(mockPlayer) shouldBeEqualTo false
+    }
+
+    @Test
+    fun `long playlist`() {
+        val playlist = mutableListOf<MediaItem>()
+        for (i in 0 until 100) {
+            playlist.add(
+                MediaItem.Builder().setMediaMetadata(
+                    MediaMetadata.Builder().setAlbumTitle("Album1").setTitle("Title$i").build()
+                ).build()
+            )
+        }
+        val timeline = PlaylistTimeline(playlist)
+        whenever(
+            mockPlayer.currentTimeline
+        ).thenReturn(timeline)
+        whenever(
+            mockPlayer.shuffleModeEnabled
+        ).thenReturn(false)
+        isSingleAlbumPlaylist(mockPlayer) shouldBeEqualTo true
+    }
+
+    @Test
+    fun `empty playlist`() {
+        val playlist = mutableListOf(
+            MediaItem.Builder().setMediaMetadata(
+                MediaMetadata.Builder().setAlbumTitle("Album1").setTitle("Title1").build()
+            ).build()
+        )
+        val timeline = PlaylistTimeline(playlist)
+        whenever(
+            mockPlayer.currentTimeline
+        ).thenReturn(timeline)
+        whenever(
+            mockPlayer.shuffleModeEnabled
+        ).thenReturn(false)
+        isSingleAlbumPlaylist(mockPlayer) shouldBeEqualTo true
+    }
+
+    @Test
+    fun `one song playlist`() {
+        val playlist = emptyList<MediaItem>()
+        val timeline = PlaylistTimeline(playlist)
+        whenever(
+            mockPlayer.currentTimeline
+        ).thenReturn(timeline)
+        whenever(
+            mockPlayer.shuffleModeEnabled
+        ).thenReturn(false)
+        isSingleAlbumPlaylist(mockPlayer) shouldBeEqualTo false
+    }
+
+    @Test
+    fun `no album name`() {
+        val playlist = mutableListOf(
+            MediaItem.Builder().setMediaMetadata(
+                MediaMetadata.Builder().setTitle("Title1").build()
+            ).build(),
+            MediaItem.Builder().setMediaMetadata(
+                MediaMetadata.Builder().setTitle("Title2").build()
+            ).build(),
+            MediaItem.Builder().setMediaMetadata(
+                MediaMetadata.Builder().setTitle("Title3").build()
+            ).build()
+        )
+        val timeline = PlaylistTimeline(playlist)
+        whenever(
+            mockPlayer.currentTimeline
+        ).thenReturn(timeline)
+        whenever(
+            mockPlayer.shuffleModeEnabled
+        ).thenReturn(false)
+        isSingleAlbumPlaylist(mockPlayer) shouldBeEqualTo false
+    }
+
+    @Test
+    fun `empty album name`() {
+        val playlist = mutableListOf(
+            MediaItem.Builder().setMediaMetadata(
+                MediaMetadata.Builder().setAlbumTitle("").setTitle("Title1").build()
+            ).build(),
+            MediaItem.Builder().setMediaMetadata(
+                MediaMetadata.Builder().setAlbumTitle("").setTitle("Title2").build()
+            ).build(),
+            MediaItem.Builder().setMediaMetadata(
+                MediaMetadata.Builder().setAlbumTitle("").setTitle("Title3").build()
+            ).build()
+        )
+        val timeline = PlaylistTimeline(playlist)
+        whenever(
+            mockPlayer.currentTimeline
+        ).thenReturn(timeline)
+        whenever(
+            mockPlayer.shuffleModeEnabled
+        ).thenReturn(false)
+        isSingleAlbumPlaylist(mockPlayer) shouldBeEqualTo false
+    }
+
+    @Test
     fun `empty metadata`() {
         getReplayGainVolume(
             ReplayGainType.TrackGainWithFallback,
             buildTracks()
-        ) shouldBeEqualTo
-            1f
+        ) shouldBeEqualTo 1f
     }
 
     @Test
@@ -117,8 +264,7 @@ class ReplayGainTest {
         // Positive replayGain values should clamp to max volume.
         val replayGain = 1.3f
         val entry = VorbisComment("replaygain_track_gain", replayGain.toString())
-        getReplayGainVolume(ReplayGainType.TrackGain, buildTracks(entry)) shouldBeEqualTo
-            1f
+        getReplayGainVolume(ReplayGainType.TrackGain, buildTracks(entry)) shouldBeEqualTo 1f
     }
 
     @Test
@@ -126,8 +272,7 @@ class ReplayGainTest {
         // Very negative replayGain values should approach minimum volume.
         val replayGain = -999f
         val entry = VorbisComment("replaygain_track_gain", replayGain.toString())
-        getReplayGainVolume(ReplayGainType.TrackGain, buildTracks(entry)) shouldBeEqualTo
-            0f
+        getReplayGainVolume(ReplayGainType.TrackGain, buildTracks(entry)) shouldBeEqualTo 0f
     }
 
     @Test
@@ -135,16 +280,14 @@ class ReplayGainTest {
         // replayGain of 0 should be max volume.
         val replayGain = 0f
         val entry = VorbisComment("replaygain_track_gain", replayGain.toString())
-        getReplayGainVolume(ReplayGainType.TrackGain, buildTracks(entry)) shouldBeEqualTo
-            1f
+        getReplayGainVolume(ReplayGainType.TrackGain, buildTracks(entry)) shouldBeEqualTo 1f
     }
 
     @Test
     fun `Invalid replayGain in tag`() {
         val replayGain = "foo"
         val entry = VorbisComment("replaygain_track_gain", replayGain)
-        getReplayGainVolume(ReplayGainType.TrackGain, buildTracks(entry)) shouldBeEqualTo
-            1f
+        getReplayGainVolume(ReplayGainType.TrackGain, buildTracks(entry)) shouldBeEqualTo 1f
     }
 
     @Test
@@ -267,8 +410,7 @@ class ReplayGainTest {
     @Test
     fun `unexpected group size`() {
         Mockito.mockStatic<TextUtils?>(TextUtils::class.java).use { utilities ->
-            utilities.`when`<Any?>(Verification { TextUtils.isEmpty(anyString()) })
-                .thenReturn(true)
+            utilities.`when`<Any?>(Verification { TextUtils.isEmpty(anyString()) }).thenReturn(true)
 
             val albumGain = -5.7f
             val albumEntry = VorbisComment("replaygain_album_gain", albumGain.toString())
@@ -293,8 +435,7 @@ class ReplayGainTest {
     @Test
     fun `no metadata`() {
         Mockito.mockStatic<TextUtils?>(TextUtils::class.java).use { utilities ->
-            utilities.`when`<Any?>(Verification { TextUtils.isEmpty(anyString()) })
-                .thenReturn(true)
+            utilities.`when`<Any?>(Verification { TextUtils.isEmpty(anyString()) }).thenReturn(true)
 
             val format = Format.Builder().build()
             val group = TrackGroup("", format)
