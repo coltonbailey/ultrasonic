@@ -10,19 +10,36 @@ package org.moire.ultrasonic.service
 import androidx.annotation.OptIn
 import androidx.core.math.MathUtils
 import androidx.media3.common.Metadata
+import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
 import kotlin.math.pow
+import org.moire.ultrasonic.util.Util
+import org.moire.ultrasonic.util.toTrack
 import timber.log.Timber
 
+/**
+ * These are the tags we look for in id3 tags and vorbis comments that contain replaygain metadata.
+ * Our comparisons of these tags are case-insensitive.
+ */
 const val RG_TRACK = "REPLAYGAIN_TRACK_GAIN"
 const val RG_ALBUM = "REPLAYGAIN_ALBUM_GAIN"
 const val R128_TRACK = "R128_TRACK_GAIN"
 const val R128_ALBUM = "R128_ALBUM_GAIN"
+
+// Some magic numbers we use for converting the replaygain value into an actual volume level.
 const val LOUDNESS_COEFFICIENT = 10f
 const val LOUDNESS_EXPONENT_DENOMINATOR = 20f
+
+/**
+ * When determining if a playlist is a single album this is the maximum number of songs to inspect.
+ * If the first N songs are all from the same album then we assume all songs are from the same
+ * album. This is simply a safeguard to prevent us walking very long playlists where every song has
+ * the same album name, hopefully a rare occurrence in practice.
+ */
+const val MAX_SONGS_TO_INSPECT_ALBUM_FOR_REPLAYGAIN = 30
 
 val replayGainTags = arrayOf(
     RG_TRACK,
@@ -40,6 +57,40 @@ enum class ReplayGainType {
     TrackGain
 }
 
+/**
+ * Gets the current playlist from the player and inspects the album name for each item in the
+ * playlist. Returns true if they all match. Note: This function only inspects the first
+ * MAX_SONGS_TO_INSPECT_ALBUM_FOR_REPLAYGAIN items in the playlist.
+ */
+fun isSingleAlbumPlaylist(player: Player): Boolean {
+    // To avoid iterating over super long playlists we limit the number of songs we'll inspect.
+    // If we've gotten a bunch of songs in a row all from the same album we might as well assume
+    // it's one really long album.
+    val maxSongsToCheck = MAX_SONGS_TO_INSPECT_ALBUM_FOR_REPLAYGAIN
+    val nextSongs = Util.getPlayListFromTimeline(
+        player.currentTimeline,
+        player.shuffleModeEnabled,
+        0,
+        maxSongsToCheck
+    ).map {
+        // These items should skip the MediaItemConverter cache.
+        // The cache contains the controller's items, which may be modified (e.g. their rating)
+        it.toTrack(false)
+    }
+    if (nextSongs.isEmpty()) return false
+    val album = nextSongs[0].album ?: return false
+    if (album.isEmpty()) return false
+    for (i in 1 until nextSongs.size) {
+        if (nextSongs[i].album != album) return false
+    }
+    return true
+}
+
+/**
+ * Looks for replayGain metadata in 'tracks' and returns the normalized volume on a scale from
+ * 0f (no volume) to 1f (maximum volume). Either track gain or album gain metadata is used based on
+ * 'replayGainType'.
+ */
 @OptIn(UnstableApi::class)
 fun getReplayGainVolume(replayGainType: ReplayGainType, tracks: Tracks): Float {
     val groups = tracks.groups

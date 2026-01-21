@@ -344,30 +344,6 @@ class PlaybackService :
         }
     }
 
-    private fun isSingleAlbumPlaylist(): Boolean {
-        // To avoid iterating over super long playlists we limit the number of songs we'll inspect.
-        // If we've gotten a bunch of songs in a row all from the same album we might as well assume
-        // it's one really long album.
-        val maxSongsToCheck = MAX_SONGS_TO_INSPECT_ALBUM_FOR_REPLAYGAIN
-        val nextSongs = Util.getPlayListFromTimeline(
-            player.currentTimeline,
-            player.shuffleModeEnabled,
-            0,
-            maxSongsToCheck
-        ).map {
-            // These items should skip the MediaItemConverter cache.
-            // The cache contains the controller's items, which may be modified (e.g. their rating)
-            it.toTrack(false)
-        }
-        if (nextSongs.isEmpty()) return true
-        val album = nextSongs[0].album
-        if (album == null || album.isEmpty()) return false
-        for (i in 1 until nextSongs.size) {
-            if (nextSongs[i].album != album) return false
-        }
-        return true
-    }
-
     private fun updateReplayGain(tracks: Tracks) {
         // Always reset the volume to the default in case we fail to set replaygain for some reason.
         player.volume = 1f
@@ -377,7 +353,7 @@ class PlaybackService :
             context.getString(R.string.setting_key_replaygain_disabled) -> return
 
             context.getString(R.string.setting_key_replaygain_dynamic) -> {
-                if (isSingleAlbumPlaylist()) {
+                if (isSingleAlbumPlaylist(player)) {
                     replayGainType = ReplayGainType.AlbumGainWithFallback
                 } else {
                     replayGainType = ReplayGainType.TrackGainWithFallback
@@ -497,6 +473,5 @@ class PlaybackService :
         const val CUSTOM_COMMAND_REPEAT_MODE =
             "org.moire.ultrasonic.REPEAT_MODE"
         private const val NOTIFICATION_ID = 3009
-        private const val MAX_SONGS_TO_INSPECT_ALBUM_FOR_REPLAYGAIN = 30
     }
 }
