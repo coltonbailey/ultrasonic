@@ -10,10 +10,12 @@ package org.moire.ultrasonic.service
 import androidx.annotation.OptIn
 import androidx.core.math.MathUtils
 import androidx.media3.common.Metadata
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
 import kotlin.math.pow
+import timber.log.Timber
 
 const val RG_TRACK = "REPLAYGAIN_TRACK_GAIN"
 const val RG_ALBUM = "REPLAYGAIN_ALBUM_GAIN"
@@ -38,12 +40,28 @@ enum class ReplayGainType {
     TrackGain
 }
 
+@OptIn(UnstableApi::class)
+fun getReplayGainVolume(replayGainType: ReplayGainType, tracks: Tracks): Float {
+    val groups = tracks.groups
+    if (groups.isEmpty()) return 1f
+    if (groups.size != 1) {
+        Timber.w("Unexpected track group size: %d", groups.size)
+        return 1f
+    }
+    val metadata = tracks.groups.first().getTrackFormat(0).metadata ?: return 1f
+    Timber.d("New metadata: %s", metadata)
+    return getReplayGainVolumeFromMetadata(replayGainType, metadata)
+}
+
 /**
  * Returns desired volume on a scale of 0f to 1f based on replayGain tags in 'metadata'.
  * This is based off Vanilla Music's implementation.
  */
 @OptIn(UnstableApi::class)
-fun getReplayGainVolume(replayGainType: ReplayGainType, metadata: Metadata): Float {
+private fun getReplayGainVolumeFromMetadata(
+    replayGainType: ReplayGainType,
+    metadata: Metadata
+): Float {
     val gain = parseReplayGain(metadata)
 
     var adjust = 0f

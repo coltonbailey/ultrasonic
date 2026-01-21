@@ -345,9 +345,15 @@ class PlaybackService :
     }
 
     private fun isSingleAlbumPlaylist(): Boolean {
+        // To avoid iterating over super long playlists we limit the number of songs we'll inspect.
+        // If we've gotten a bunch of songs in a row all from the same album we might as well assume
+        // it's one really long album.
+        val maxSongsToCheck = MAX_SONGS_TO_INSPECT_ALBUM_FOR_REPLAYGAIN
         val nextSongs = Util.getPlayListFromTimeline(
             player.currentTimeline,
-            player.shuffleModeEnabled
+            player.shuffleModeEnabled,
+            0,
+            maxSongsToCheck
         ).map {
             // These items should skip the MediaItemConverter cache.
             // The cache contains the controller's items, which may be modified (e.g. their rating)
@@ -394,23 +400,9 @@ class PlaybackService :
                 replayGainType = ReplayGainType.AlbumGain
             }
         }
-        val groups = tracks.groups
-        if (!groups.isEmpty()) {
-            if (groups.size != 1) {
-                Timber.w("Unexpected track group size: %d", groups.size)
-                return
-            }
-            val metadata = tracks.groups.first().getTrackFormat(0).metadata
-            if (metadata != null) {
-                Timber.d("New metadata: %s", metadata)
-                val volume = getReplayGainVolume(
-                    replayGainType,
-                    metadata
-                )
-                Timber.d("Applying ReplayGain %s adjustment: %f", replayGainType, volume)
-                player.volume = volume
-            }
-        }
+        val volume = getReplayGainVolume(replayGainType, tracks)
+        Timber.d("Applying ReplayGain %s adjustment: %f", replayGainType, volume)
+        player.volume = volume
     }
 
     private fun getPendingIntentForContent(): PendingIntent {
@@ -505,5 +497,6 @@ class PlaybackService :
         const val CUSTOM_COMMAND_REPEAT_MODE =
             "org.moire.ultrasonic.REPEAT_MODE"
         private const val NOTIFICATION_ID = 3009
+        private const val MAX_SONGS_TO_INSPECT_ALBUM_FOR_REPLAYGAIN = 30
     }
 }

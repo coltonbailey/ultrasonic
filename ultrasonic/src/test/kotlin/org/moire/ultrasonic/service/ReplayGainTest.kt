@@ -7,23 +7,49 @@
 
 package org.moire.ultrasonic.service
 
+import android.text.TextUtils
+import androidx.media3.common.Format
 import androidx.media3.common.Metadata
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.Tracks
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
 import kotlin.math.pow
 import org.amshove.kluent.shouldBeEqualTo
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
+import org.mockito.ArgumentMatchers.anyString
+import org.mockito.MockedStatic.Verification
+import org.mockito.Mockito
 
-@RunWith(RobolectricTestRunner::class)
 class ReplayGainTest {
     private fun expectedVolume(replayGain: Float): Float = 10f.pow(replayGain / 20f)
 
+    private fun buildTracks(vararg entries: Metadata.Entry): Tracks {
+        // Creating a TrackGroup calls TextUtils.isEmpty() which needs to be mocked for the test.
+        Mockito.mockStatic<TextUtils?>(TextUtils::class.java).use { utilities ->
+            utilities.`when`<Any?>(Verification { TextUtils.isEmpty(anyString()) })
+                .thenReturn(true)
+
+            val metadata = Metadata(*entries)
+            val format = Format.Builder().setMetadata(metadata).build()
+            val group = TrackGroup("", format)
+            val groups = Tracks.Group(
+                group,
+                false,
+                IntArray(1),
+                BooleanArray(1)
+            )
+            return Tracks(mutableListOf(groups))
+        }
+    }
+
     @Test
     fun `empty metadata`() {
-        val metadata = Metadata()
-        getReplayGainVolume(ReplayGainType.TrackGainWithFallback, metadata) shouldBeEqualTo 1f
+        getReplayGainVolume(
+            ReplayGainType.TrackGainWithFallback,
+            buildTracks()
+        ) shouldBeEqualTo
+            1f
     }
 
     @Test
@@ -36,7 +62,7 @@ class ReplayGainTest {
         )
         getReplayGainVolume(
             ReplayGainType.TrackGain,
-            Metadata(entry)
+            buildTracks(entry)
         ) shouldBeEqualTo expectedVolume(replayGain)
     }
 
@@ -50,7 +76,7 @@ class ReplayGainTest {
         )
         getReplayGainVolume(
             ReplayGainType.AlbumGain,
-            Metadata(entry)
+            buildTracks(entry)
         ) shouldBeEqualTo expectedVolume(replayGain)
     }
 
@@ -61,7 +87,7 @@ class ReplayGainTest {
         val entry = VorbisComment("r128_Track_gain", r128Gain.toString())
         getReplayGainVolume(
             ReplayGainType.TrackGain,
-            Metadata(entry)
+            buildTracks(entry)
         ) shouldBeEqualTo expectedVolume(replayGain)
     }
 
@@ -72,7 +98,7 @@ class ReplayGainTest {
         val entry = VorbisComment("R128_album_gain", r128Gain.toString())
         getReplayGainVolume(
             ReplayGainType.AlbumGain,
-            Metadata(entry)
+            buildTracks(entry)
         ) shouldBeEqualTo expectedVolume(replayGain)
     }
 
@@ -82,7 +108,7 @@ class ReplayGainTest {
         val entry = VorbisComment("replaygain_track_gain", replayGain.toString())
         getReplayGainVolume(
             ReplayGainType.TrackGain,
-            Metadata(entry)
+            buildTracks(entry)
         ) shouldBeEqualTo expectedVolume(replayGain)
     }
 
@@ -91,7 +117,8 @@ class ReplayGainTest {
         // Positive replayGain values should clamp to max volume.
         val replayGain = 1.3f
         val entry = VorbisComment("replaygain_track_gain", replayGain.toString())
-        getReplayGainVolume(ReplayGainType.TrackGain, Metadata(entry)) shouldBeEqualTo 1f
+        getReplayGainVolume(ReplayGainType.TrackGain, buildTracks(entry)) shouldBeEqualTo
+            1f
     }
 
     @Test
@@ -99,7 +126,8 @@ class ReplayGainTest {
         // Very negative replayGain values should approach minimum volume.
         val replayGain = -999f
         val entry = VorbisComment("replaygain_track_gain", replayGain.toString())
-        getReplayGainVolume(ReplayGainType.TrackGain, Metadata(entry)) shouldBeEqualTo 0f
+        getReplayGainVolume(ReplayGainType.TrackGain, buildTracks(entry)) shouldBeEqualTo
+            0f
     }
 
     @Test
@@ -107,14 +135,16 @@ class ReplayGainTest {
         // replayGain of 0 should be max volume.
         val replayGain = 0f
         val entry = VorbisComment("replaygain_track_gain", replayGain.toString())
-        getReplayGainVolume(ReplayGainType.TrackGain, Metadata(entry)) shouldBeEqualTo 1f
+        getReplayGainVolume(ReplayGainType.TrackGain, buildTracks(entry)) shouldBeEqualTo
+            1f
     }
 
     @Test
     fun `Invalid replayGain in tag`() {
         val replayGain = "foo"
         val entry = VorbisComment("replaygain_track_gain", replayGain)
-        getReplayGainVolume(ReplayGainType.TrackGain, Metadata(entry)) shouldBeEqualTo 1f
+        getReplayGainVolume(ReplayGainType.TrackGain, buildTracks(entry)) shouldBeEqualTo
+            1f
     }
 
     @Test
@@ -137,7 +167,7 @@ class ReplayGainTest {
         )
         getReplayGainVolume(
             ReplayGainType.TrackGain,
-            Metadata(entry1, entry2, entry3)
+            buildTracks(entry1, entry2, entry3)
         ) shouldBeEqualTo expectedVolume(replayGain)
     }
 
@@ -149,7 +179,7 @@ class ReplayGainTest {
         val entry3 = VorbisComment("bar", "foo")
         getReplayGainVolume(
             ReplayGainType.TrackGain,
-            Metadata(entry1, entry2, entry3)
+            buildTracks(entry1, entry2, entry3)
         ) shouldBeEqualTo expectedVolume(replayGain)
     }
 
@@ -161,7 +191,7 @@ class ReplayGainTest {
         val entry2 = VorbisComment("replaygain_track_gain", replayGain2.toString())
         getReplayGainVolume(
             ReplayGainType.TrackGain,
-            Metadata(entry1, entry2)
+            buildTracks(entry1, entry2)
         ) shouldBeEqualTo expectedVolume(replayGain2)
     }
 
@@ -174,22 +204,22 @@ class ReplayGainTest {
 
         getReplayGainVolume(
             ReplayGainType.TrackGain,
-            Metadata(entry1, entry2)
+            buildTracks(entry1, entry2)
         ) shouldBeEqualTo expectedVolume(trackGain)
 
         getReplayGainVolume(
             ReplayGainType.TrackGainWithFallback,
-            Metadata(entry1, entry2)
+            buildTracks(entry1, entry2)
         ) shouldBeEqualTo expectedVolume(trackGain)
 
         getReplayGainVolume(
             ReplayGainType.AlbumGain,
-            Metadata(entry1, entry2)
+            buildTracks(entry1, entry2)
         ) shouldBeEqualTo expectedVolume(albumGain)
 
         getReplayGainVolume(
             ReplayGainType.AlbumGainWithFallback,
-            Metadata(entry1, entry2)
+            buildTracks(entry1, entry2)
         ) shouldBeEqualTo expectedVolume(albumGain)
     }
 
@@ -203,25 +233,83 @@ class ReplayGainTest {
         // Request track gain with fallback, but only album gain is available. Expect to get album gain.
         getReplayGainVolume(
             ReplayGainType.TrackGainWithFallback,
-            Metadata(albumEntry)
+            buildTracks(albumEntry)
         ) shouldBeEqualTo expectedVolume(albumGain)
 
         // Request only track gain, but only album gain is available. Expect to get max volume.
         getReplayGainVolume(
             ReplayGainType.TrackGain,
-            Metadata(albumEntry)
+            buildTracks(albumEntry)
         ) shouldBeEqualTo 1f
 
         // Request album gain with fallback, but only track gain is available. Expect to get track gain.
         getReplayGainVolume(
             ReplayGainType.AlbumGainWithFallback,
-            Metadata(trackEntry)
+            buildTracks(trackEntry)
         ) shouldBeEqualTo expectedVolume(trackGain)
 
         // Request only album gain, but only track gain is available. Expect to get max volume.
         getReplayGainVolume(
             ReplayGainType.AlbumGain,
-            Metadata(trackEntry)
+            buildTracks(trackEntry)
         ) shouldBeEqualTo 1f
+    }
+
+    @Test
+    fun `empty groups`() {
+        val tracks = Tracks(emptyList())
+        getReplayGainVolume(
+            ReplayGainType.AlbumGain,
+            tracks
+        ) shouldBeEqualTo 1f
+    }
+
+    @Test
+    fun `unexpected group size`() {
+        Mockito.mockStatic<TextUtils?>(TextUtils::class.java).use { utilities ->
+            utilities.`when`<Any?>(Verification { TextUtils.isEmpty(anyString()) })
+                .thenReturn(true)
+
+            val albumGain = -5.7f
+            val albumEntry = VorbisComment("replaygain_album_gain", albumGain.toString())
+            val metadata = Metadata(albumEntry)
+            val format = Format.Builder().setMetadata(metadata).build()
+            val group = TrackGroup("", format)
+            val groups = Tracks.Group(
+                group,
+                false,
+                IntArray(1),
+                BooleanArray(1)
+            )
+            val tracks = Tracks(mutableListOf(groups, groups))
+
+            getReplayGainVolume(
+                ReplayGainType.AlbumGain,
+                tracks
+            ) shouldBeEqualTo 1f
+        }
+    }
+
+    @Test
+    fun `no metadata`() {
+        Mockito.mockStatic<TextUtils?>(TextUtils::class.java).use { utilities ->
+            utilities.`when`<Any?>(Verification { TextUtils.isEmpty(anyString()) })
+                .thenReturn(true)
+
+            val format = Format.Builder().build()
+            val group = TrackGroup("", format)
+            val groups = Tracks.Group(
+                group,
+                false,
+                IntArray(1),
+                BooleanArray(1)
+            )
+            val tracks = Tracks(mutableListOf(groups))
+
+            getReplayGainVolume(
+                ReplayGainType.AlbumGain,
+                tracks
+            ) shouldBeEqualTo 1f
+        }
     }
 }
