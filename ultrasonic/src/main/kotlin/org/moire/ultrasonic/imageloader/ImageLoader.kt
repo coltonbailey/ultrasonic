@@ -14,6 +14,9 @@ import android.graphics.Bitmap
 import android.view.View
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
+import coil3.toBitmap
+import coil3.util.DebugLogger
+import com.google.common.util.concurrent.ListenableFuture
 import com.squareup.picasso.LruCache
 import com.squareup.picasso.Picasso
 import com.squareup.picasso.RequestCreator
@@ -26,6 +29,7 @@ import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.moire.ultrasonic.R
@@ -43,7 +47,7 @@ import timber.log.Timber
  * Our new image loader which uses Picasso as a backend.
  */
 class ImageLoader(
-    context: Context,
+    private val context: Context,
     apiClient: SubsonicAPIClient,
     private val config: ImageLoaderConfig
 ) : CoroutineScope by CoroutineScope(Dispatchers.Main + SupervisorJob()) {
@@ -60,6 +64,12 @@ class ImageLoader(
         .build().apply {
             // setIndicatorsEnabled(BuildConfig.DEBUG)
         }
+    private val imageLoader = coil3.ImageLoader.Builder(context)
+        .components {
+            add(SubsonicImageFetcher.Factory())
+        }
+        .logger(DebugLogger())
+        .build()
 
     private fun load(request: ImageRequest) = when (request) {
         is ImageRequest.CoverArt -> loadCoverArt(request)
@@ -80,6 +90,14 @@ class ImageLoader(
             .addError(request)
             .stableKey(request.cacheKey)
             .get()
+    }
+
+    private fun getCoverArt(request: SubsonicImageRequest): ListenableFuture<Bitmap> {
+        val imageRequest = coil3.request.ImageRequest.Builder(context)
+            .data(request)
+            .build()
+        // TODO(spacewoodchuck): Handle null image
+        return future { imageLoader.execute(imageRequest).image!!.toBitmap() }
     }
 
     private fun loadAvatar(request: ImageRequest.Avatar) {
@@ -115,17 +133,18 @@ class ImageLoader(
         large: Boolean,
         size: Int,
         defaultResourceId: Int = R.drawable.unknown_album
-    ): Bitmap {
+    ): ListenableFuture<Bitmap> {
         val requestedSize = resolveSize(size, large)
 
-        val request = ImageRequest.CoverArt(
+        /*val request = ImageRequest.CoverArt(
             id!!,
             cacheKey!!,
             null,
             requestedSize,
             placeHolderDrawableRes = defaultResourceId,
             errorDrawableRes = defaultResourceId
-        )
+        )*/
+        val request = SubsonicImageRequest(id!!, requestedSize)
         return getCoverArt(request)
     }
 

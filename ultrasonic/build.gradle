@@ -127,6 +127,7 @@ dependencies {
     implementation libs.kotlinxCoroutines
     implementation libs.kotlinxGuava
     implementation libs.koinAndroid
+    implementation libs.coil
     implementation libs.okhttpLogging
     implementation libs.fastScroll
     implementation libs.colorPickerView
