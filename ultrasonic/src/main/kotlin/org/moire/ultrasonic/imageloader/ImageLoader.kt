@@ -14,6 +14,7 @@ import android.graphics.Bitmap
 import android.view.View
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
+import coil3.memory.MemoryCache
 import coil3.toBitmap
 import coil3.util.DebugLogger
 import com.google.common.util.concurrent.ListenableFuture
@@ -64,13 +65,20 @@ class ImageLoader(
         .build().apply {
             // setIndicatorsEnabled(BuildConfig.DEBUG)
         }
-    private val imageLoader = coil3.ImageLoader.Builder(context)
-        .components {
-            add(SubsonicImageFetcher.Factory())
-            add(SubsonicImageKeyer())
-        }
-        .logger(DebugLogger())
-        .build()
+    private val coilImageLoader: coil3.ImageLoader
+
+    init {
+        val memoryCache = MemoryCache.Builder().maxSizeBytes(256 * 1024 * 1024).build()
+        coilImageLoader = coil3.ImageLoader.Builder(context)
+            .components {
+                add(SubsonicImageFetcher.Factory())
+                add(SubsonicImageKeyer())
+                add(SubsonicImageCacheInterceptor(memoryCache))
+            }
+            .memoryCache(memoryCache)
+            .logger(DebugLogger())
+            .build()
+    }
 
     private fun load(request: ImageRequest) = when (request) {
         is ImageRequest.CoverArt -> loadCoverArt(request)
@@ -98,7 +106,7 @@ class ImageLoader(
             .data(request)
             .build()
         // TODO(spacewoodchuck): Handle null image
-        return future { imageLoader.execute(imageRequest).image!!.toBitmap() }
+        return future { coilImageLoader.execute(imageRequest).image!!.toBitmap() }
     }
 
     private fun loadAvatar(request: ImageRequest.Avatar) {
@@ -132,8 +140,8 @@ class ImageLoader(
         id: String?,
         cacheKey: String?,
         large: Boolean,
-        size: Int,
-        defaultResourceId: Int = R.drawable.unknown_album
+        size: Int
+        // defaultResourceId: Int = R.drawable.unknown_album
     ): ListenableFuture<Bitmap> {
         val requestedSize = resolveSize(size, large)
 

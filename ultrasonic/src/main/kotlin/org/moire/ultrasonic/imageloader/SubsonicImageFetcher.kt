@@ -12,28 +12,13 @@ import coil3.decode.ImageSource
 import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
-import coil3.key.Keyer
 import coil3.request.Options
 import java.io.IOException
-import okhttp3.Call
-import okhttp3.OkHttpClient
 import okio.buffer
 import okio.source
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.moire.ultrasonic.api.subsonic.SubsonicAPIClient
-
-data class SubsonicImageRequest(
-    val id: String,
-    val cacheKey: String?,
-    val size: Int
-)
-
-class SubsonicImageKeyer : Keyer<SubsonicImageRequest> {
-    override fun key(data: SubsonicImageRequest, options: Options): String? {
-        return data.cacheKey
-    }
-}
 
 class SubsonicImageFetcher(
     private val subsonicImageRequest: SubsonicImageRequest,
@@ -64,9 +49,7 @@ class SubsonicImageFetcher(
         throw IOException("${response.apiError}")
     }
 
-    class Factory(
-        private val callFactory: Call.Factory = OkHttpClient()
-    ) : Fetcher.Factory<SubsonicImageRequest> {
+    class Factory : Fetcher.Factory<SubsonicImageRequest> {
         override fun create(
             data: SubsonicImageRequest,
             options: Options,
