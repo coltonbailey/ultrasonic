@@ -7,12 +7,12 @@
 
 package org.moire.ultrasonic.imageloader
 
-import coil3.Uri
 import coil3.decode.DataSource
 import coil3.decode.ImageSource
 import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
+import coil3.key.Keyer
 import coil3.request.Options
 import java.io.IOException
 import okhttp3.Call
@@ -25,12 +25,19 @@ import org.moire.ultrasonic.api.subsonic.SubsonicAPIClient
 
 data class SubsonicImageRequest(
     val id: String,
+    val cacheKey: String?,
     val size: Int
 )
 
+class SubsonicImageKeyer : Keyer<SubsonicImageRequest> {
+    override fun key(data: SubsonicImageRequest, options: Options): String? {
+        return data.cacheKey
+    }
+}
+
 class SubsonicImageFetcher(
     private val subsonicImageRequest: SubsonicImageRequest,
-    private val options: Options,
+    private val options: Options
 ) : Fetcher, KoinComponent {
     private val client: SubsonicAPIClient by inject()
 
@@ -38,7 +45,10 @@ class SubsonicImageFetcher(
         // Try to fetch the image from the API
         // Inverted call order, because Mockito has problems with chained calls.
         val response = client.toStreamResponse(
-            client.api.getCoverArt(subsonicImageRequest.id, subsonicImageRequest.size.toLong()).execute()
+            client.api.getCoverArt(
+                subsonicImageRequest.id,
+                subsonicImageRequest.size.toLong()
+            ).execute()
         )
 
         // Handle the response

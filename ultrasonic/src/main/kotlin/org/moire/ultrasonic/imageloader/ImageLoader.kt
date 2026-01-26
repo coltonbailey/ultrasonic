@@ -67,6 +67,7 @@ class ImageLoader(
     private val imageLoader = coil3.ImageLoader.Builder(context)
         .components {
             add(SubsonicImageFetcher.Factory())
+            add(SubsonicImageKeyer())
         }
         .logger(DebugLogger())
         .build()
@@ -144,7 +145,7 @@ class ImageLoader(
             placeHolderDrawableRes = defaultResourceId,
             errorDrawableRes = defaultResourceId
         )*/
-        val request = SubsonicImageRequest(id!!, requestedSize)
+        val request = SubsonicImageRequest(id!!, cacheKey, requestedSize)
         return getCoverArt(request)
     }
 
