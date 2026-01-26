@@ -26,7 +26,7 @@ class SubsonicImageCacheInterceptor(private val memoryCache: MemoryCache) : Inte
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
         val subsonicImageRequest = chain.request.data as? SubsonicImageRequest
         if (subsonicImageRequest == null || subsonicImageRequest.cacheKey == null) {
-            return chain.withRequest(chain.request).proceed()
+            return chain.proceed()
         }
         Timber.d("Checking pinned file image cache")
         // Check if the image is cached.
@@ -38,12 +38,12 @@ class SubsonicImageCacheInterceptor(private val memoryCache: MemoryCache) : Inte
         if (largeKey == subsonicImageRequest.cacheKey) {
             // We were already checking for the large image, proceed with the network request for
             // the image.
-            return chain.withRequest(chain.request).proceed()
+            return chain.proceed()
         }
         result = getCachedImage(largeKey, subsonicImageRequest.size, chain.request)
         if (result != null) return result
         // Still didn't find the image in the cache, fetch it from the network.
-        return chain.withRequest(chain.request).proceed()
+        return chain.proceed()
     }
 
     private fun getCachedImage(
@@ -60,9 +60,8 @@ class SubsonicImageCacheInterceptor(private val memoryCache: MemoryCache) : Inte
         val bitmap = getAlbumArtBitmapFromDisk(key, size) ?: return null
         // Found the image on disk, put it in the memory cache before we return it.
         val image = bitmap.asImage()
-        // TODO(spacewoodchuck): Do we need to instruct coil not to put this in its disk cache? We
-        // already have it in our disk cache.
         memoryCache[MemoryCache.Key(key)] = MemoryCache.Value(image)
+        memoryCache.trimToSize(memoryCache.maxSize)
         return SuccessResult(image, request, DataSource.DISK)
     }
 

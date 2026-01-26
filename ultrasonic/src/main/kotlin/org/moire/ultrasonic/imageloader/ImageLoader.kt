@@ -61,14 +61,16 @@ class ImageLoader(
     private val picasso = Picasso.Builder(context)
         .addRequestHandler(CoverArtRequestHandler(apiClient))
         .addRequestHandler(AvatarRequestHandler(apiClient))
-        .memoryCache(LruCache(calculateMemoryCacheSize(context)))
+        .memoryCache(LruCache(calculateMemoryCacheSize(context).toInt()))
         .build().apply {
             // setIndicatorsEnabled(BuildConfig.DEBUG)
         }
     private val coilImageLoader: coil3.ImageLoader
 
     init {
-        val memoryCache = MemoryCache.Builder().maxSizeBytes(256 * 1024 * 1024).build()
+        val memoryCache = MemoryCache.Builder().maxSizeBytes(
+            calculateMemoryCacheSize(context)
+        ).build()
         coilImageLoader = coil3.ImageLoader.Builder(context)
             .components {
                 add(SubsonicImageFetcher.Factory())
@@ -296,7 +298,7 @@ class ImageLoader(
         }
     }
 
-    private fun calculateMemoryCacheSize(context: Context): Int {
+    private fun calculateMemoryCacheSize(context: Context): Long {
         val am = ContextCompat.getSystemService(
             context,
             ActivityManager::class.java
@@ -305,7 +307,7 @@ class ImageLoader(
         val memoryClass = if (largeHeap) am!!.largeMemoryClass else am!!.memoryClass
         // Target 25% of the available heap.
         @Suppress("MagicNumber")
-        return (1024L * 1024L * memoryClass / 4).toInt()
+        return 1024L * 1024L * memoryClass / 4
     }
 }
 
