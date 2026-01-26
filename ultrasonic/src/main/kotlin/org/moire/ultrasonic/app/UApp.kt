@@ -26,7 +26,6 @@ import org.moire.ultrasonic.di.applicationModule
 import org.moire.ultrasonic.di.baseNetworkModule
 import org.moire.ultrasonic.di.mediaPlayerModule
 import org.moire.ultrasonic.di.musicServiceModule
-import org.moire.ultrasonic.imageloader.SubsonicImageCacheInterceptor
 import org.moire.ultrasonic.imageloader.SubsonicImageFetcher
 import org.moire.ultrasonic.imageloader.SubsonicImageKeyer
 import org.moire.ultrasonic.log.FileLoggerTree
@@ -84,16 +83,16 @@ class UApp : MultiDexApplication(), SingletonImageLoader.Factory {
     }
 
     override fun newImageLoader(context: Context): ImageLoader {
-        val memoryCache = MemoryCache.Builder().maxSizeBytes(
-            calculateMemoryCacheSize(context)
-        ).build()
-        return coil3.ImageLoader.Builder(context)
+        return ImageLoader.Builder(context)
             .components {
                 add(SubsonicImageFetcher.Factory())
                 add(SubsonicImageKeyer())
-                add(SubsonicImageCacheInterceptor(memoryCache))
             }
-            .memoryCache(memoryCache)
+            .memoryCache(
+                MemoryCache.Builder().maxSizeBytes(
+                    calculateMemoryCacheSize(context)
+                ).build()
+            )
             .crossfade(true)
             .logger(DebugLogger())
             .build()
