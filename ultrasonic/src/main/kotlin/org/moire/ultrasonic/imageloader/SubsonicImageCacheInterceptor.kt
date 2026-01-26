@@ -24,11 +24,8 @@ import timber.log.Timber
 
 class SubsonicImageCacheInterceptor(private val memoryCache: MemoryCache) : Interceptor {
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
-        val subsonicImageRequest = chain.request.data as? SubsonicImageRequest
-        if (subsonicImageRequest == null || subsonicImageRequest.cacheKey == null) {
-            return chain.proceed()
-        }
-        Timber.d("Checking pinned file image cache")
+        val subsonicImageRequest =
+            chain.request.data as? SubsonicImageRequest ?: return chain.proceed()
         // Check if the image is cached.
         var result =
             getCachedImage(subsonicImageRequest.cacheKey, subsonicImageRequest.size, chain.request)

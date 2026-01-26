@@ -14,15 +14,18 @@ import android.graphics.Bitmap
 import android.view.View
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
-import coil3.memory.MemoryCache
+import coil3.SingletonImageLoader
+import coil3.load
+import coil3.request.error
+import coil3.request.placeholder
 import coil3.toBitmap
-import coil3.util.DebugLogger
 import com.google.common.util.concurrent.ListenableFuture
 import com.squareup.picasso.LruCache
 import com.squareup.picasso.Picasso
 import com.squareup.picasso.RequestCreator
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
@@ -58,29 +61,12 @@ class ImageLoader(
     @Suppress("VariableNaming", "PropertyName")
     val API = apiClient.api
 
-    private val picasso = Picasso.Builder(context)
-        .addRequestHandler(CoverArtRequestHandler(apiClient))
-        .addRequestHandler(AvatarRequestHandler(apiClient))
-        .memoryCache(LruCache(calculateMemoryCacheSize(context).toInt()))
-        .build().apply {
-            // setIndicatorsEnabled(BuildConfig.DEBUG)
-        }
-    private val coilImageLoader: coil3.ImageLoader
-
-    init {
-        val memoryCache = MemoryCache.Builder().maxSizeBytes(
-            calculateMemoryCacheSize(context)
-        ).build()
-        coilImageLoader = coil3.ImageLoader.Builder(context)
-            .components {
-                add(SubsonicImageFetcher.Factory())
-                add(SubsonicImageKeyer())
-                add(SubsonicImageCacheInterceptor(memoryCache))
+    private val picasso =
+        Picasso.Builder(context).addRequestHandler(CoverArtRequestHandler(apiClient))
+            .addRequestHandler(AvatarRequestHandler(apiClient))
+            .memoryCache(LruCache(calculateMemoryCacheSize(context).toInt())).build().apply {
+                // setIndicatorsEnabled(BuildConfig.DEBUG)
             }
-            .memoryCache(memoryCache)
-            .logger(DebugLogger())
-            .build()
-    }
 
     private fun load(request: ImageRequest) = when (request) {
         is ImageRequest.CoverArt -> loadCoverArt(request)
@@ -88,35 +74,30 @@ class ImageLoader(
     }
 
     private fun loadCoverArt(request: ImageRequest.CoverArt) {
-        picasso.load(createLoadCoverArtRequest(request.entityId, request.size.toLong()))
-            .addPlaceholder(request)
-            .addError(request)
-            .stableKey(request.cacheKey)
-            .into(request.imageView)
-    }
-
-    private fun getCoverArt(request: ImageRequest.CoverArt): Bitmap {
-        return picasso.load(createLoadCoverArtRequest(request.entityId, request.size.toLong()))
-            .addPlaceholder(request)
-            .addError(request)
-            .stableKey(request.cacheKey)
-            .get()
+        request.imageView?.load(
+            SubsonicImageRequest(request.entityId, request.cacheKey, request.size)
+        ) {
+            if (request.placeHolderDrawableRes != null) {
+                placeholder(request.placeHolderDrawableRes)
+            }
+            if (request.errorDrawableRes != null) {
+                error(request.errorDrawableRes)
+            }
+        }
     }
 
     private fun getCoverArt(request: SubsonicImageRequest): ListenableFuture<Bitmap> {
-        val imageRequest = coil3.request.ImageRequest.Builder(context)
-            .data(request)
-            .build()
-        // TODO(spacewoodchuck): Handle null image
-        return future { coilImageLoader.execute(imageRequest).image!!.toBitmap() }
+        val imageRequest = coil3.request.ImageRequest.Builder(context).data(request).build()
+        return future {
+            val image =
+                SingletonImageLoader.get(context).execute(imageRequest).image ?: throw IOException()
+            image.toBitmap()
+        }
     }
 
     private fun loadAvatar(request: ImageRequest.Avatar) {
-        picasso.load(createLoadAvatarRequest(request.username))
-            .addPlaceholder(request)
-            .addError(request)
-            .stableKey(request.username)
-            .into(request.imageView)
+        picasso.load(createLoadAvatarRequest(request.username)).addPlaceholder(request)
+            .addError(request).stableKey(request.username).into(request.imageView)
     }
 
     private fun RequestCreator.addPlaceholder(request: ImageRequest): RequestCreator {
@@ -143,19 +124,9 @@ class ImageLoader(
         cacheKey: String?,
         large: Boolean,
         size: Int
-        // defaultResourceId: Int = R.drawable.unknown_album
     ): ListenableFuture<Bitmap> {
         val requestedSize = resolveSize(size, large)
-
-        /*val request = ImageRequest.CoverArt(
-            id!!,
-            cacheKey!!,
-            null,
-            requestedSize,
-            placeHolderDrawableRes = defaultResourceId,
-            errorDrawableRes = defaultResourceId
-        )*/
-        val request = SubsonicImageRequest(id!!, cacheKey, requestedSize)
+        val request = SubsonicImageRequest(id!!, cacheKey!!, requestedSize)
         return getCoverArt(request)
     }
 

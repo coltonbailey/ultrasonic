@@ -9,6 +9,6 @@ package org.moire.ultrasonic.imageloader
 
 data class SubsonicImageRequest(
     val id: String,
-    val cacheKey: String?,
+    val cacheKey: String,
     val size: Int
 )
