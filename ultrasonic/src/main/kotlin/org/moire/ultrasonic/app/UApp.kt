@@ -28,8 +28,8 @@ import org.moire.ultrasonic.di.mediaPlayerModule
 import org.moire.ultrasonic.di.musicServiceModule
 import org.moire.ultrasonic.imageloader.AvatarFetcher
 import org.moire.ultrasonic.imageloader.AvatarKeyer
-import org.moire.ultrasonic.imageloader.SubsonicImageFetcher
-import org.moire.ultrasonic.imageloader.SubsonicImageKeyer
+import org.moire.ultrasonic.imageloader.CoverArtFetcher
+import org.moire.ultrasonic.imageloader.CoverArtKeyer
 import org.moire.ultrasonic.log.FileLoggerTree
 import org.moire.ultrasonic.log.TimberKoinLogger
 import org.moire.ultrasonic.util.FileUtil
@@ -87,8 +87,8 @@ class UApp : MultiDexApplication(), SingletonImageLoader.Factory {
     override fun newImageLoader(context: Context): ImageLoader {
         return ImageLoader.Builder(context)
             .components {
-                add(SubsonicImageFetcher.Factory())
-                add(SubsonicImageKeyer())
+                add(CoverArtFetcher.Factory())
+                add(CoverArtKeyer())
                 add(AvatarFetcher.Factory())
                 add(AvatarKeyer())
             }

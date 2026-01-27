@@ -1,5 +1,5 @@
 /*
- * SubsonicFetcher.kt
+ * CoverArtFetcher.kt
  * Copyright (C) 2009-2026 Ultrasonic developers
  *
  * Distributed under terms of the GNU GPLv3 license.
@@ -16,6 +16,7 @@ import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
 import coil3.fetch.SourceFetchResult
+import coil3.key.Keyer
 import coil3.request.Options
 import java.io.File
 import java.io.IOException
@@ -30,8 +31,20 @@ import org.moire.ultrasonic.util.FileUtil.SUFFIX_SMALL
 import org.moire.ultrasonic.util.Util
 import timber.log.Timber
 
-class SubsonicImageFetcher(
-    private val subsonicImageRequest: SubsonicImageRequest,
+data class CoverArtRequest(
+    val id: String,
+    val cacheKey: String,
+    val size: Int
+)
+
+class CoverArtKeyer : Keyer<CoverArtRequest> {
+    override fun key(data: CoverArtRequest, options: Options): String? {
+        return data.cacheKey
+    }
+}
+
+class CoverArtFetcher(
+    private val coverArtRequest: CoverArtRequest,
     private val options: Options
 ) : Fetcher, KoinComponent {
     private val client: SubsonicAPIClient by inject()
@@ -45,8 +58,8 @@ class SubsonicImageFetcher(
         // Inverted call order, because Mockito has problems with chained calls.
         val response = client.toStreamResponse(
             client.api.getCoverArt(
-                subsonicImageRequest.id,
-                subsonicImageRequest.size.toLong()
+                coverArtRequest.id,
+                coverArtRequest.size.toLong()
             ).execute()
         )
 
@@ -64,11 +77,11 @@ class SubsonicImageFetcher(
     }
 
     private fun getCachedImage(): FetchResult? {
-        val result = getCachedImage(subsonicImageRequest.cacheKey)
+        val result = getCachedImage(coverArtRequest.cacheKey)
         if (result != null) return result
         // The image wasn't cached, check if a large version is cached that we can later downsize.
-        val largeKey = subsonicImageRequest.cacheKey.replace(SUFFIX_SMALL, SUFFIX_LARGE)
-        if (largeKey == subsonicImageRequest.cacheKey) {
+        val largeKey = coverArtRequest.cacheKey.replace(SUFFIX_SMALL, SUFFIX_LARGE)
+        if (largeKey == coverArtRequest.cacheKey) {
             // We were already checking for the large image, nothing found in the cache.
             return null
         }
@@ -77,7 +90,7 @@ class SubsonicImageFetcher(
     }
 
     private fun getCachedImage(cacheKey: String): FetchResult? {
-        val bitmap = getAlbumArtBitmapFromDisk(cacheKey, subsonicImageRequest.size) ?: return null
+        val bitmap = getAlbumArtBitmapFromDisk(cacheKey, coverArtRequest.size) ?: return null
         return ImageFetchResult(
             bitmap.asImage(),
             false,
@@ -122,13 +135,13 @@ class SubsonicImageFetcher(
         return bitmap1
     }
 
-    class Factory : Fetcher.Factory<SubsonicImageRequest> {
+    class Factory : Fetcher.Factory<CoverArtRequest> {
         override fun create(
-            data: SubsonicImageRequest,
+            data: CoverArtRequest,
             options: Options,
             imageLoader: coil3.ImageLoader
         ): Fetcher {
-            return SubsonicImageFetcher(data, options)
+            return CoverArtFetcher(data, options)
         }
     }
 }

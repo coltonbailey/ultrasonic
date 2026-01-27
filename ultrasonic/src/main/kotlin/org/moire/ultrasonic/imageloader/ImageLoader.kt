@@ -62,7 +62,7 @@ class ImageLoader(
 
     private fun loadCoverArt(request: ImageRequest.CoverArt) {
         request.imageView?.load(
-            SubsonicImageRequest(request.entityId, request.cacheKey, request.size)
+            CoverArtRequest(request.entityId, request.cacheKey, request.size)
         ) {
             if (request.placeHolderDrawableRes != null) {
                 placeholder(request.placeHolderDrawableRes)
@@ -73,7 +73,7 @@ class ImageLoader(
         }
     }
 
-    private fun getCoverArt(request: SubsonicImageRequest): ListenableFuture<Bitmap> {
+    private fun getCoverArt(request: CoverArtRequest): ListenableFuture<Bitmap> {
         val imageRequest = coil3.request.ImageRequest.Builder(context).data(request).build()
         return future {
             val image =
@@ -103,7 +103,7 @@ class ImageLoader(
         size: Int
     ): ListenableFuture<Bitmap> {
         val requestedSize = resolveSize(size, large)
-        val request = SubsonicImageRequest(id!!, cacheKey!!, requestedSize)
+        val request = CoverArtRequest(id!!, cacheKey!!, requestedSize)
         return getCoverArt(request)
     }
 
