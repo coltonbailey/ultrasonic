@@ -146,6 +146,9 @@ dependencies {
     testImplementation libs.mockito
     testImplementation libs.mockitoKotlin
     testImplementation libs.robolectric
+    testImplementation libs.kotlinxCoroutinesTest
+    testImplementation libs.koinTest
+    testImplementation libs.testCore
 
     implementation libs.timber
 }
