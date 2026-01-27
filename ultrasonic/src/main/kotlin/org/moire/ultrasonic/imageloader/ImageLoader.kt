@@ -7,22 +7,16 @@
 
 package org.moire.ultrasonic.imageloader
 
-import android.app.ActivityManager
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.view.View
 import android.widget.ImageView
-import androidx.core.content.ContextCompat
 import coil3.SingletonImageLoader
 import coil3.load
 import coil3.request.error
 import coil3.request.placeholder
 import coil3.toBitmap
 import com.google.common.util.concurrent.ListenableFuture
-import com.squareup.picasso.LruCache
-import com.squareup.picasso.Picasso
-import com.squareup.picasso.RequestCreator
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -48,7 +42,7 @@ import org.moire.ultrasonic.util.Util.safeClose
 import timber.log.Timber
 
 /**
- * Our new image loader which uses Picasso as a backend.
+ * Our new image loader which uses coil as a backend.
  */
 class ImageLoader(
     private val context: Context,
@@ -60,13 +54,6 @@ class ImageLoader(
     // Shortcut
     @Suppress("VariableNaming", "PropertyName")
     val API = apiClient.api
-
-    private val picasso =
-        Picasso.Builder(context).addRequestHandler(CoverArtRequestHandler(apiClient))
-            .addRequestHandler(AvatarRequestHandler(apiClient))
-            .memoryCache(LruCache(calculateMemoryCacheSize(context).toInt())).build().apply {
-                // setIndicatorsEnabled(BuildConfig.DEBUG)
-            }
 
     private fun load(request: ImageRequest) = when (request) {
         is ImageRequest.CoverArt -> loadCoverArt(request)
@@ -96,24 +83,14 @@ class ImageLoader(
     }
 
     private fun loadAvatar(request: ImageRequest.Avatar) {
-        picasso.load(createLoadAvatarRequest(request.username)).addPlaceholder(request)
-            .addError(request).stableKey(request.username).into(request.imageView)
-    }
-
-    private fun RequestCreator.addPlaceholder(request: ImageRequest): RequestCreator {
-        if (request.placeHolderDrawableRes != null) {
-            placeholder(request.placeHolderDrawableRes)
+        request.imageView?.load(AvatarRequest(request.username)) {
+            if (request.placeHolderDrawableRes != null) {
+                placeholder(request.placeHolderDrawableRes)
+            }
+            if (request.errorDrawableRes != null) {
+                error(request.errorDrawableRes)
+            }
         }
-
-        return this
-    }
-
-    private fun RequestCreator.addError(request: ImageRequest): RequestCreator {
-        if (request.errorDrawableRes != null) {
-            error(request.errorDrawableRes)
-        }
-
-        return this
     }
 
     /**
@@ -267,18 +244,6 @@ class ImageLoader(
         } else {
             requested
         }
-    }
-
-    private fun calculateMemoryCacheSize(context: Context): Long {
-        val am = ContextCompat.getSystemService(
-            context,
-            ActivityManager::class.java
-        )
-        val largeHeap = context.applicationInfo.flags and ApplicationInfo.FLAG_LARGE_HEAP != 0
-        val memoryClass = if (largeHeap) am!!.largeMemoryClass else am!!.memoryClass
-        // Target 25% of the available heap.
-        @Suppress("MagicNumber")
-        return 1024L * 1024L * memoryClass / 4
     }
 }
 

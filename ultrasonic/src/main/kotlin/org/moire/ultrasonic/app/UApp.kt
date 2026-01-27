@@ -26,6 +26,8 @@ import org.moire.ultrasonic.di.applicationModule
 import org.moire.ultrasonic.di.baseNetworkModule
 import org.moire.ultrasonic.di.mediaPlayerModule
 import org.moire.ultrasonic.di.musicServiceModule
+import org.moire.ultrasonic.imageloader.AvatarFetcher
+import org.moire.ultrasonic.imageloader.AvatarKeyer
 import org.moire.ultrasonic.imageloader.SubsonicImageFetcher
 import org.moire.ultrasonic.imageloader.SubsonicImageKeyer
 import org.moire.ultrasonic.log.FileLoggerTree
@@ -87,6 +89,8 @@ class UApp : MultiDexApplication(), SingletonImageLoader.Factory {
             .components {
                 add(SubsonicImageFetcher.Factory())
                 add(SubsonicImageKeyer())
+                add(AvatarFetcher.Factory())
+                add(AvatarKeyer())
             }
             .memoryCache(
                 MemoryCache.Builder().maxSizeBytes(
