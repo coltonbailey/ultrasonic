@@ -63,21 +63,23 @@ class CoverArtFetcherTest : KoinTest {
 
     @Test
     fun `Should throw IOException when request to api failed`() = runTest {
+        // Create the fetcher under test.
         val fetcher = CoverArtFetcher.Factory().create(
             CoverArtRequest("some", "-1", 0),
             Options(context),
             imageLoader
         )
 
+        // Create and return a fake stream response with an error code.
         val streamResponse = StreamResponse(null, null, 500)
         FileUtil.cachedUltrasonicDirectory = File(
             Environment.getExternalStorageDirectory(), "Android/data/org.moire.ultrasonic"
         )
-
         whenever(
             mockApiClient.toStreamResponse(any())
         ).thenReturn(streamResponse)
 
+        // Verify we throw an IOException when getting a bad stream response.
         var thrown = false
         try {
             fetcher.fetch()
@@ -90,6 +92,7 @@ class CoverArtFetcherTest : KoinTest {
 
     @Test
     fun `Should load bitmap from network`() = runTest {
+        // Create the fetcher under test.
         val id = "id"
         val size = 0
         val fetcher = CoverArtFetcher.Factory().create(
@@ -98,10 +101,10 @@ class CoverArtFetcherTest : KoinTest {
             imageLoader
         )
 
-        // Prepare both a good and bad stream response.
-        val badStreamResponse = StreamResponse(null, null, 500)
-        val goodStreamResponse = StreamResponse(
-            loadResourceStream("Big_Buck_Bunny.jpeg"),
+        // Prepare a fake stream response with a test image.
+        val testImage = "Big_Buck_Bunny.jpeg"
+        val streamResponse = StreamResponse(
+            loadResourceStream(testImage),
             apiError = null,
             responseHttpCode = 200
         )
@@ -109,24 +112,20 @@ class CoverArtFetcherTest : KoinTest {
             Environment.getExternalStorageDirectory(), "Android/data/org.moire.ultrasonic"
         )
 
-        // Have getCoverArt() return a known response.
+        // If the correct subsonic API is called return the above fake stream response.
         val mockResponse: Response<ResponseBody> = mock()
         `when`(mockApiClient.api.getCoverArt(id, size.toLong()).execute()).thenReturn(mockResponse)
-
-        // Setup so that by default we return a bad response and fail the test and only send the
-        // good response if the known response is passed on from getCoverArt(). This tests that
-        // we're actually calling the correct subsonic API with the correct arguments.
-        whenever(
-            mockApiClient.toStreamResponse(any())
-        ).thenReturn(badStreamResponse)
         `when`(
             mockApiClient.toStreamResponse(mockResponse)
-        ).thenReturn(goodStreamResponse)
+        ).thenReturn(streamResponse)
 
         // Run the fetch and validate the result.
         val result = fetcher.fetch() as SourceFetchResult
         result.dataSource shouldBeEqualTo DataSource.NETWORK
         result.source shouldNotBe null
+        val expectedFile = File(javaClass.classLoader!!.getResource(testImage).file)
+        val actualFile = result.source.file().toFile()
+        actualFile.readLines() shouldBeEqualTo expectedFile.readLines()
     }
 
     // TODO(spacewoodchuck): Test fetching from disk.
