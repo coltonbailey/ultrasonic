@@ -96,10 +96,6 @@ dependencies {
     implementation project(':core:domain')
     implementation project(':core:subsonic-api')
 
-    api(libs.picasso) {
-        exclude group: "com.android.support"
-    }
-
     implementation libs.car
     implementation libs.core
     implementation libs.design
