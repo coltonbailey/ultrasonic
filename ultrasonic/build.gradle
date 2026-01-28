@@ -31,7 +31,8 @@ android {
                     'minify/proguard-retrofit.pro',
                     'minify/proguard-jackson.pro',
                     'minify/proguard-kotlin-reflect.pro',
-                    'minify/proguard-kotlin.pro'
+                    'minify/proguard-kotlin.pro',
+                    'minify/proguard-coil.pro'
         }
         debug {
             minifyEnabled = false
