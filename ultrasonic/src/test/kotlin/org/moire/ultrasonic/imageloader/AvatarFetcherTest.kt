@@ -90,13 +90,16 @@ class AvatarFetcherTest : KoinTest {
 
     @Test
     fun `Should load bitmap from network`() = runTest {
+        val user = "user"
         val fetcher = AvatarFetcher.Factory().create(
-            AvatarRequest("user"),
+            AvatarRequest(user),
             Options(context),
             imageLoader
         )
 
-        val streamResponse = StreamResponse(
+        // Prepare both a good and bad stream response.
+        val badStreamResponse = StreamResponse(null, null, 500)
+        val goodStreamResponse = StreamResponse(
             loadResourceStream("Big_Buck_Bunny.jpeg"),
             apiError = null,
             responseHttpCode = 200
@@ -106,11 +109,19 @@ class AvatarFetcherTest : KoinTest {
         )
 
         val mockResponse: Response<ResponseBody> = mock()
-        whenever(
-            mockApiClient.toStreamResponse(mockResponse)
-        ).thenReturn(streamResponse)
-        `when`(mockApiClient.api.getAvatar("user").execute()).thenReturn(mockResponse)
+        `when`(mockApiClient.api.getAvatar(user).execute()).thenReturn(mockResponse)
 
+        // Setup so that by default we return a bad response and fail the test and only send the
+        // good response if the known response is passed on from getCoverArt(). This tests that
+        // we're actually calling the correct subsonic API with the correct arguments.
+        whenever(
+            mockApiClient.toStreamResponse(any())
+        ).thenReturn(badStreamResponse)
+        `when`(
+            mockApiClient.toStreamResponse(mockResponse)
+        ).thenReturn(goodStreamResponse)
+
+        // Run the fetch and validate the result.
         val result = fetcher.fetch() as SourceFetchResult
         result.dataSource shouldBeEqualTo DataSource.NETWORK
         result.source shouldNotBe null
