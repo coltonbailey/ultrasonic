@@ -98,7 +98,6 @@ class UApp : MultiDexApplication(), SingletonImageLoader.Factory {
                 ).build()
             )
             .crossfade(true)
-            .logger(DebugLogger())
             .build()
     }
 
