@@ -11,6 +11,7 @@ import android.content.Context
 import android.os.Environment
 import androidx.test.core.app.ApplicationProvider
 import coil3.decode.DataSource
+import coil3.fetch.ImageFetchResult
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import java.io.File
@@ -128,5 +129,58 @@ class CoverArtFetcherTest : KoinTest {
         actualFile.readLines() shouldBeEqualTo expectedFile.readLines()
     }
 
-    // TODO(spacewoodchuck): Test fetching from disk.
+    @Test
+    fun `Fetch pinned image from disk`() = runTest {
+        // Create the fetcher under test.
+        val id = "id"
+        val size = 0
+        val cacheKey = "Big_Buck_Bunny.jpeg"
+        val fetcher = CoverArtFetcher.Factory().create(
+            CoverArtRequest(id, cacheKey, size),
+            Options(context),
+            imageLoader
+        )
+
+        // Copy the test image into the pinned album art directory so the fetcher can find it.
+        FileUtil.cachedUltrasonicDirectory = File(
+            Environment.getExternalStorageDirectory(), "Android/data/org.moire.ultrasonic"
+        )
+        val sourceFile = File(javaClass.classLoader!!.getResource(cacheKey).file)
+        val cachedAlbumArtFile = File(FileUtil.albumArtDirectory, cacheKey)
+        sourceFile.copyTo(cachedAlbumArtFile)
+
+        // Fetch and validate the result.
+        val result = fetcher.fetch() as ImageFetchResult
+        result.dataSource shouldBeEqualTo DataSource.DISK
+        result.image shouldNotBe null
+    }
+
+    @Test
+    fun `Fetch pinned image from disk falling back to larger image`() = runTest {
+        // Create the fetcher under test. The fetch request is for a small image.
+        val id = "id"
+        val size = 0
+        val cacheKeySmall = "Big_Buck_Bunny.jpeg-small"
+        val cacheKeyLarge = "Big_Buck_Bunny.jpeg"
+        val fetcher = CoverArtFetcher.Factory().create(
+            CoverArtRequest(id, cacheKeySmall, size),
+            Options(context),
+            imageLoader
+        )
+
+        // Copy the test image into the pinned album art directory so the fetcher can find it. We
+        // only make a large version of the image so the initial cache check for the small image
+        // will fail but we should fall back to the larger image.
+        FileUtil.cachedUltrasonicDirectory = File(
+            Environment.getExternalStorageDirectory(), "Android/data/org.moire.ultrasonic"
+        )
+        val sourceFile = File(javaClass.classLoader!!.getResource(cacheKeyLarge).file)
+        val cachedAlbumArtFile = File(FileUtil.albumArtDirectory, cacheKeyLarge)
+        sourceFile.copyTo(cachedAlbumArtFile)
+
+        // Fetch and validate the result.
+        val result = fetcher.fetch() as ImageFetchResult
+        result.dataSource shouldBeEqualTo DataSource.DISK
+        result.image shouldNotBe null
+    }
 }
